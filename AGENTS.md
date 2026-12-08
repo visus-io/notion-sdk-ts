@@ -10,12 +10,9 @@
 ```bash
 bun run build            # Compile TypeScript to dist/ via tsc
 bun run test             # Run tests with Vitest
-bun run test:watch       # Run tests in watch mode
 bun run test:coverage    # Run tests with v8 coverage
 bun run lint             # Lint with ESLint
 bun run lint:fix         # Lint and auto-fix
-bun run lint:html        # Lint and output HTML report to reports/
-bun run lint:json        # Lint and output JSON report to reports/
 bun run format           # Format with Prettier
 bun run format:check     # Check formatting
 ```
@@ -25,18 +22,19 @@ bun run format:check     # Check formatting
 - **File naming:** `camelCase` with a domain suffix (`block.schema.ts`, `block.model.ts`, `block.helpers.ts`). API modules use plural nouns (`blocks.api.ts`, `fileUploads.api.ts`). Tests are `*.test.ts` colocated with source.
 - **Classes/Interfaces/Types:** PascalCase (`Block`, `NotionClient`, `BlocksAPI`, `CreatePageOptions`).
 - **Constants:** UPPER_SNAKE_CASE (`LIMITS`, `NOTION_COLORS`).
-- **Functions/variables:** camelCase (`validateStringLength`, `resolveRichText`).
-- **Exported namespace objects:** camelCase (`block`, `richText`, `filter`, `sort`, `prop`, `parent`, `icon`, `cover`, `notionFile`).
+- **Functions/variables:** camelCase (`validateStringLength`, `resolveRichText`). Exported helper namespace objects are camelCase too (`block`, `richText`).
 - **Type-only imports:** always `import type { X }` (enforced by `consistent-type-imports`); mixing with value imports on one line is fine. A `typeof X` type query works on a type-only import of `X`. TypeScript resolves `typeof` in a type position, not a value position, so this compiles.
 - Each subdirectory has a barrel `index.ts`; `src/index.ts` re-exports everything.
-- Prettier: single quotes, semicolons, trailing commas, 100 char width, 2-space indent, no tabs. `prettier-plugin-packagejson` sorts `package.json` fields.
-- TypeScript: target ES2021, module CommonJS, strict mode. Declaration maps and source maps disabled. Use numeric separators for readability (`2_000`, `500 * 1_024`). Prefix unused parameters with `_`.
+- Use numeric separators for readability (`2_000`, `500 * 1_024`). Prefix unused parameters with `_`.
 
 ## Testing Conventions
 
 - Vitest with `globals: true`; tests still explicitly `import { describe, expect, it } from 'vitest'`. Environment: Node.
 - Structure: top-level `describe()` per module/class, nested `describe()` for groups, `it('should ...')` per case. Dash-comment dividers (`// -------...`) separate logical test groups.
-- **`src/api/` endpoints get two tiers of coverage; prefer the integration tier.** Each API module has both `*.api.integration.test.ts` (MSW-backed, drives the real `Notion` facade -> `NotionClient` -> `fetch` stack via `useMswServer()`/`server` from `src/testUtils/mswServer.ts`, fixtures from `src/testUtils/fixtures.ts`) and `*.api.test.ts` (unit, `fetch` mocked via `vi.fn()`). The integration tier is the primary signal for a new or changed endpoint -- it's the only one that actually exercises URL construction, header/query/body serialization, and response parsing over real HTTP, which a mocked-`fetch` unit test cannot catch by construction. Add an integration happy-path test (plus an error-path case if the module doesn't already cover that failure shape) for every new/changed method. Use the unit tier for what integration tests are impractical for: exhaustive per-option/per-branch combinations, client-side validation-error paths, and other cases that would be noisy to re-express as MSW handlers. When both apply to a change, add both -- don't let one substitute for the other.
+- **`src/api/` endpoints get two tiers of tests. Prefer the integration tier.**
+  - **Integration** (`*.api.integration.test.ts`): MSW-backed. Drives the real `Notion` -> `NotionClient` -> `fetch` stack via `useMswServer()`/`server` from `src/testUtils/mswServer.ts`, with fixtures from `src/testUtils/fixtures.ts`. Only this tier exercises URL construction, header/query/body serialization, and response parsing over real HTTP.
+  - **Unit** (`*.api.test.ts`): `fetch` mocked via `vi.fn()`. Use it for exhaustive per-option/per-branch combinations, client-side validation errors, and cases that are noisy as MSW handlers.
+  - For every new or changed method, add an integration happy-path test, plus an error-path case if the module doesn't already cover that failure shape. When both tiers apply, add both -- one does not substitute for the other.
 - Model tests construct with realistic mock data matching full Notion API response shapes and assert getters/methods.
 - Helper tests call factory functions and assert plain-object output with `toEqual()`.
 - Client tests mock `fetch` via `vi.fn()` injected through `NotionClientOptions.fetch`; use `vi.useFakeTimers()` for retry tests; use `expect.unreachable()` on expected-throw paths.
@@ -62,14 +60,16 @@ English) standard. This applies to Markdown docs (`README.md`, `ARCHITECTURE.md`
 
 **Documentation must stay in sync with the code.** If a change adds, removes, or changes the
 behavior of a public API (a method, an option, a return value, an error, a default), update the
-matching JSDoc and any affected Markdown docs (`README.md`, `ARCHITECTURE.md`, `docs/`) in the
-same change. Do not defer doc updates to a later commit.
+matching JSDoc and any affected Markdown docs (`README.md`, `docs/`) in the same change. Do not
+defer doc updates to a later commit.
 
-## Git Workflow
+Update `ARCHITECTURE.md` only for a structural change. Examples: a new layer or directory, a new
+helper namespace, a change to a base class or to the request flow, or a new design rule.
+`ARCHITECTURE.md` does not describe method behavior. Put method behavior in JSDoc and `docs/`.
 
-- Husky `pre-commit` runs `lint-staged`; `commit-msg` runs `commitlint`; `post-checkout` runs `bun install` when `package.json`/`bun.lock` change on branch switch; `post-merge` runs `bun install` when `package.json`/`bun.lock` change after a merge (for example `git pull`).
-- Commit messages follow Conventional Commits (`feat:`, `fix:`, `chore:`, `refactor:`, `docs:`, `test:`).
-- `lint-staged` auto-fixes/formats `.ts`, `.json`, `.md`, `.yml`, `.yaml` on commit.
+## Commits
+
+Commit messages follow Conventional Commits (`feat:`, `fix:`, `chore:`, `refactor:`, `docs:`, `test:`).
 
 ## Linting
 
@@ -77,33 +77,17 @@ Rules live in `eslint.config.mjs` (`tseslint.configs.recommendedTypeChecked` + `
 
 - `complexity` max 15, `max-depth` 4, `max-lines-per-function` 150.
 - `no-console` only allows `console.warn` / `console.error`.
-- No `.js` extensions in import/export paths.
 
 ## YAML and Workflow Files
 
 - Before finishing any change that touches a `.yml`/`.yaml` file, check whether `yamllint` is available (`command -v yamllint`) and, if so, run it against the changed file(s) (config lives at `.yamllint.yml`). Skip silently only if the tool is not installed.
 - If the changed `.yml` file is a GitHub Actions workflow under `.github/workflows/`, additionally check whether `actionlint` is available (`command -v actionlint`) and, if so, run it against the changed file(s). Skip silently only if the tool is not installed.
 
-## Docs Site (`docs/`)
-
-`docs/astro.config.mjs` hardcodes 5 script hashes in `security.csp.scriptDirective.hashes`.
-These hashes allow Starlight's `is:inline` scripts to run under the site's Content Security
-Policy. Astro's CSP feature cannot hash `is:inline` scripts automatically.
-
-If `docs/package.json` bumps the `@astrojs/starlight` version, recompute these hashes. Run
-`bun run --cwd docs build`, then scan `docs/dist/**/*.html` for inline `<script>` tags whose
-content hash is missing from that page's `script-src` list. Replace the `hashes` array in
-`docs/astro.config.mjs` with the new set and rebuild to confirm zero violations remain across
-all pages. A stale hash silently blocks the matching script at runtime; it does not fail the
-build. Affected features include search, the theme picker, and sidebar and table-of-contents
-state.
-
 ## What NOT to Do
 
 - No default exports anywhere -- named exports only.
+- Don't add or move an exported symbol in `src/` without an `@category` JSDoc tag. Use a category from `docs/astro.config.mjs`, or add a new one there. The API reference sidebar groups symbols by this tag.
 - No TypeScript `enum` -- use `as const` arrays and derive types (`type Thing = (typeof THING)[number]`).
 - No `.js` extensions in import/export paths.
 - Avoid `any` (use `unknown` when the type is truly unknown) and `!` non-null assertions.
-- Don't override or hardcode a different Notion API version -- it's fixed at `2026-03-11`.
-- Don't skip client-side validation (`validateStringLength()` / `validateArrayLength()`) before an API call that accepts user input.
-- Don't upgrade `@astrojs/starlight` in `docs/` without recomputing the CSP script hashes in `docs/astro.config.mjs` (see "Docs Site" above).
+- Don't upgrade `@astrojs/starlight` in `docs/` without recomputing the CSP script hashes in `docs/astro.config.mjs` (see `docs/AGENTS.md`).

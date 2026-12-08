@@ -14,9 +14,8 @@ Notion (facade) --> *API classes (endpoint logic + Zod parsing) --> NotionClient
 ```
 
 `Notion` is the public entry point. It creates one `NotionClient` for HTTP transport. It creates
-14 API classes. Each API class is a `readonly` property: `pages`, `blocks`, `databases`,
-`dataSources`, `search`, `users`, `comments`, `fileUploads`, `asyncTasks`, `views`,
-`customEmojis`, `agents`, `sessions`, and `skills`.
+one API class for each Notion resource. Each API class is a `readonly` property, such as `pages`,
+`blocks`, `dataSources`, or `sessions`. Read `src/notion.ts` for the full list.
 
 ## Project Structure
 
@@ -33,7 +32,6 @@ src/
   schemas/              -- Zod schemas and inferred types
   models/               -- OOP model classes wrapping parsed data
   helpers/              -- Factory functions and builders, one file per domain
-                            (block, file, filter, pagination, parent, property, richText, sort, webhook)
 ```
 
 Test files stay in the same directory as their source files. Each test file has the suffix
@@ -58,10 +56,10 @@ Test files stay in the same directory as their source files. Each test file has 
 
 ### API Modules (`src/api/`)
 
-- Each API class that wraps responses in a model extends `BaseAPI<TResponse, TModel>` in
-  `base.api.ts`. `SearchAPI` and `SkillsAPI` return plain parsed objects, so they do not. This base class holds
-  `protected readonly client: NotionClient`. It provides these methods: `retrieveResource`,
-  `createResource`, `updateResource`, `deleteResource`, `listResources`, `parseAndWrap`, and
+- An API class that wraps responses in a model extends `BaseAPI<TResponse, TModel>` in
+  `base.api.ts`. An API class that returns plain parsed objects does not extend it.
+- `BaseAPI` holds `protected readonly client: NotionClient`. It provides these protected methods:
+  `retrieveResource`, `createResource`, `updateResource`, `deleteResource`, `listResources`, and
   `parsePaginatedList`.
 - Each constructor calls `super(client)`.
 - Each method is `async`. Each method takes a typed options interface. Each method returns a
@@ -86,7 +84,8 @@ Test files stay in the same directory as their source files. Each test file has 
 ### Models (`src/models/`)
 
 - Extend the abstract class `BaseModel<T>`. Its constructor takes `data` and a `schema`. It
-  validates the data with `schema.parse(data)` on construction.
+  validates the data with `schema.parse(data)`. An API module that already parsed the data can
+  pass the `TRUSTED` token to skip the second parse.
 - The `toJSON(): T` method makes a deep clone with `structuredClone(this.data)`.
 - Define 2 abstract getters: `object` and `id`.
 - Expose data as getter properties. Convert snake_case API fields to camelCase.
@@ -97,8 +96,8 @@ Test files stay in the same directory as their source files. Each test file has 
 
 ### Helpers (`src/helpers/`)
 
-- Export helpers as namespace objects: `block`, `richText`, `filter`, `sort`, `prop`, `parent`,
-  `icon`, `cover`, `notionFile`, and `webhook`.
+- Export helpers as namespace objects, such as `block`, `richText`, `filter`, `sort`, and `prop`.
+  Read `src/helpers/index.ts` for the full list.
 - `richText` uses `Object.assign(createFn, { mentionPage, mentionDatabase, ... })`. This makes
   `richText` callable and gives it static methods.
 - `RichTextBuilder` provides a chainable API. The `.build()` method produces a `NotionRichText`.
@@ -111,80 +110,41 @@ Test files stay in the same directory as their source files. Each test file has 
   `FilterCondition`. Compound filters use `filter.and()` and `filter.or()`.
 - Sort helpers return builders. Each builder has 2 terminal methods: `.ascending()` and
   `.descending()`.
-- Pagination helpers automate cursor-based pagination for Notion list endpoints: `paginate`,
-  `paginateIterator`, and `paginateWithMetadata`. Notion limits each query to 10,000 results.
-  `iterateAllDataSourceRows` and `collectAllDataSourceRows` work around this limit by splitting
-  the query into `created_time` windows. See `request_status` in `pagination.schema.ts` for more
-  information.
+- Pagination helpers automate cursor-based pagination for Notion list endpoints. Notion limits
+  each query to 10,000 results. `iterateAllDataSourceRows` and `collectAllDataSourceRows` work
+  around this limit. They split the query into `created_time` windows.
 
-### Error Handling (`src/errors.ts`, `src/validation.ts`)
+## Errors and Retries (`src/errors.ts`, `src/client.ts`)
 
 The SDK has 4 error classes. Each class extends `Error` and sets `this.name`:
 
-- `NotionAPIError`: an HTTP error response. It has these properties: `status`, `code`, `body`,
-  `retryAfterMs`, and `rateLimitReason`. It has these helper methods: `isRateLimited()`,
-  `isServiceOverloaded()`, `isNotFound()`, `isUnauthorized()`, `isValidationError()`,
-  `isServerError()`, `isRestrictedResource()`, and `isRetryable()`.
-- `NotionNetworkError`: a connectivity failure. It has an optional `cause` property.
+- `NotionAPIError`: an HTTP error response.
+- `NotionNetworkError`: a connectivity failure.
 - `NotionRequestTimeoutError`: the request exceeded the timeout.
-- `NotionValidationError`: a client-side size limit violation. The SDK throws this error before it
-  sends the request.
+- `NotionValidationError`: a client-side check failed. The SDK throws it before it sends the
+  request.
 
-The client retries every error that `NotionAPIError.isRetryable()` reports. This covers
-`rate_limited` errors (HTTP status 429), `service_overload` errors (HTTP status 529), and
-transient server errors (HTTP status 500 to 599). The `retryOnRateLimit` option, when set to
-`false`, suppresses retries for `rate_limited` errors only. It does not affect the other
-retryable errors. The client uses the `Retry-After` header when the header is present and valid.
-If the header is missing or invalid, the client reads `additional_data.retry_after` from the
-error body instead. The Notion API repeats the wait time there for clients that cannot read
-response headers. If neither value is present or valid, the client uses exponential backoff:
-`2^attempt * 1000ms`. The client clamps the header value, the body value, and the backoff delay
-to 60 seconds.
+The client retries each error that `NotionAPIError.isRetryable()` reports. The configuration
+guide (`docs/src/content/docs/guides/configuration.md`) describes the exact retry policy.
 
-A `rate_limited` response may also carry a `rate_limit_reason` in `additional_data`. The SDK
-exposes this value as `NotionAPIError.rateLimitReason`. See `RateLimitReason` in `errors.ts` for
-the documented values. Notion may add new values over time; `RateLimitReason` accepts any string,
-so a new value still type-checks. `isRetryable()` returns `false` when `rateLimitReason` is
-`public_api_request_blocked`, since a blocked request cannot succeed on retry. It returns its
-normal result for every other reason, including one the SDK does not yet document.
+### Write Safety
 
-A write that is not safe to repeat blindly can set `RequestOptions.retryOnGatewayTimeout` to
-`false`. This suppresses the client's automatic retry on a `504 gateway_timeout` response only;
-it does not change retry behavior for other retryable errors. `pages.updateMarkdown()` and
-`skills.upload()` set this, because a `504` does not guarantee the write failed.
+A `5xx` response can arrive after Notion applied a write. When you add a write method, decide
+if a repeat is safe:
 
-A write that must not run twice can set `RequestOptions.retryOnServerError` to `false`. This
-suppresses the retry on every `5xx` response except `529 service_overload`. A `500`, `502`,
-`503`, or `504` can arrive after Notion accepted the write. The client still retries a `429` and
-a `529`, because Notion did not process the request. `sessions.send()`, `sessions.stream()`, and
-`sessions.cancel()` set this. A streamed replay (`continue_from`) is safe to repeat, so it keeps
-the retry. A cancel with an `event_id` targets one turn, so it also keeps the retry. A cancel
-without an `event_id` does not, because a repeat can cancel a later turn.
+- If a repeat after a `504` is not safe, set `RequestOptions.retryOnGatewayTimeout` to `false`.
+- If the write must not run twice, set `RequestOptions.retryOnServerError` to `false`. The client
+  still retries a `429` and a `529`, because Notion did not process the request.
+- A replay, or a request that targets one specific item, can keep the retry.
 
-### Streaming (`src/client.ts`, `src/sse.ts`)
+## Streaming (`src/client.ts`, `src/sse.ts`)
 
-`NotionClient.stream()` sends a request with `Accept: text/event-stream`. It yields each
-server-sent event. It retries the connection with the same rules as `request()`. It does not
-retry after the response starts. The `timeoutMs` timeout applies until the response headers
-arrive. It does not apply to the body. The optional `idleTimeoutMs` limits the wait between two
-body chunks. A caller `signal` aborts the request and the body. The
-client rethrows the abort reason of that signal. It maps a body read failure to
-`NotionNetworkError`. A success response with a media type other than `text/event-stream`
-throws `NotionValidationError`. `sessions.stream()` does not resume after it. `parseSseStream()` in `sse.ts` turns decoded text chunks into
-frames. It discards an incomplete frame at the end of the body, as the WHATWG spec requires.
+`NotionClient.stream()` sends a request and yields each server-sent event. It retries only
+before the response starts. `parseSseStream()` in `sse.ts` turns decoded text chunks into frames.
+`NotionClient.requestMultipart()` sends a `multipart/form-data` body. Read the JSDoc of
+`sessions.stream()` for the resume behavior.
 
-`NotionClient.requestMultipart()` sends a `multipart/form-data` body to an API path and returns
-the JSON response. It does not retry a `504` response. `skills.upload()` uses it.
-
-`sessions.stream()` parses the `data` of each frame as a `SessionStreamEnvelope`. After a
-`stream.timeout` envelope or a dropped connection, it reconnects with `continue_from`. A body
-that ends with no end, error, or timeout envelope counts as a dropped connection. A network
-error, a request timeout, a retryable `5xx` error, and no data for `idleTimeoutMs` (default: 5
-minutes) also count as a dropped connection. A `429` is thrown, because the client already
-applied its rate-limit policy. The wait before a resume is at least the `Retry-After` delay. It uses the
-ID of the last `event.committed` event. After a dropped connection, it waits before it
-reconnects: `2^n * 1000ms`, to a maximum of 60 seconds. `maxResumes` limits the reconnects in
-a row with no new committed event. A new committed event resets the count and the wait.
+## Size Limits (`src/validation.ts`)
 
 The `LIMITS` constant in `validation.ts` defines client-side size limits. The SDK enforces these
 limits before it sends a request. Limit categories:
