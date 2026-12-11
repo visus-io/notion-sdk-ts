@@ -34,7 +34,8 @@ const notion = new Notion({
 
 ## Authentication
 
-The `auth` parameter is required. It must contain your Notion integration token.
+Set the `auth` parameter to your Notion integration token. Each request sends the token as a
+Bearer token.
 
 ### Getting an Integration Token
 
@@ -70,11 +71,53 @@ const notion = new Notion({
 });
 ```
 
+### OAuth Tokens
+
+Call `oauth.token()` to create, refresh, or rotate a token. This method does not send the
+integration token:
+
+- The `authorization_code` and `refresh_token` grants send `client_id` and `client_secret` as HTTP
+  Basic credentials. Omit `auth` when you do not have a token yet. A client without `auth` can
+  call only `oauth.token()`. Each other method throws `NotionValidationError` before the request.
+- The token exchange grant rotates the token of an internal connection. You sign the JWT client
+  assertion with your registered signing key. The SDK does not sign it.
+
+The SDK does not retry `oauth.token()` on a `5xx` response, because each code and each token can be
+used one time.
+
+```typescript
+// Read a required environment variable. Throw when it is not set.
+function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`Set the ${name} environment variable`);
+  }
+  return value;
+}
+
+// Public connection: exchange the code from the OAuth redirect
+const oauthClient = new Notion();
+const token = await oauthClient.oauth.token({
+  grant_type: 'authorization_code',
+  code: codeFromRedirect,
+  redirect_uri: 'https://example.com/callback',
+  client_id: requireEnv('NOTION_CLIENT_ID'),
+  client_secret: requireEnv('NOTION_CLIENT_SECRET'),
+});
+
+// Internal connection: rotate the token
+const rotated = await notion.oauth.token({
+  grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange',
+  subject_token: requireEnv('NOTION_TOKEN'),
+  client_assertion: signedJwt,
+});
+```
+
 ---
 
 ## API Version
 
-The SDK uses Notion API version `2026-03-11`. This version is a fixed constant. You cannot
+The SDK uses Notion API version `2026-12-01`. This version is a fixed constant. You cannot
 override it with client options. All schemas, request bodies, and helpers depend on this version.
 
 ### Finding the Target Version
@@ -84,13 +127,13 @@ The SDK exports the target version as a read-only constant:
 ```typescript
 import { NOTION_VERSION } from '@visus-io/notion-sdk-ts';
 
-console.log(NOTION_VERSION); // '2026-03-11'
+console.log(NOTION_VERSION); // '2026-12-01'
 
 // Useful for logging or conditional logic
 console.log(`Using Notion API version: ${NOTION_VERSION}`);
 ```
 
-Every outgoing HTTP request carries the header `Notion-Version: 2026-03-11` automatically. You do
+Every outgoing HTTP request carries the header `Notion-Version: 2026-12-01` automatically. You do
 not need to configure this header.
 
 See the [Migration Guide](/migration-guide/) to upgrade from an earlier SDK version.

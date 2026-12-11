@@ -63,6 +63,9 @@ export const LIMITS = {
   /** Maximum sort items in an agent, session, or session event query. */
   AGENT_SORTS: 2,
 
+  /** Maximum characters in a meeting-note `title`. */
+  MEETING_NOTE_TITLE: 2_000,
+
   /** Maximum size of an uploaded skill archive, in bytes (20 MiB). */
   SKILL_ARCHIVE_BYTES: 20 * 1_024 * 1_024,
 } as const;

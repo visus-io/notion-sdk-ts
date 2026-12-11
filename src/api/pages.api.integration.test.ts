@@ -25,7 +25,7 @@ describe('PagesAPI integration', () => {
     it('should retrieve a page over the network and send the fixed request headers', async () => {
       server.use(
         http.get(`${NOTION_TEST_BASE_URL}/v1/pages/${pageId}`, ({ request }) => {
-          expect(request.headers.get('Notion-Version')).toBe('2026-03-11');
+          expect(request.headers.get('Notion-Version')).toBe('2026-12-01');
           expect(request.headers.get('Authorization')).toBe(`Bearer ${NOTION_TEST_AUTH_TOKEN}`);
           return HttpResponse.json(buildPageResponse({ id: pageId }));
         }),
@@ -251,6 +251,100 @@ describe('PagesAPI integration', () => {
 
       const restored = await notion.pages.restore(pageId);
       expect(restored.inTrash).toBe(false);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // API version 2026-12-01
+  // ---------------------------------------------------------------------------
+
+  describe('2026-12-01 additions', () => {
+    it('should send an anchored insert_content position in the PATCH body', async () => {
+      server.use(
+        http.patch(`${NOTION_TEST_BASE_URL}/v1/pages/${pageId}/markdown`, async ({ request }) => {
+          const body = (await request.json()) as Record<string, unknown>;
+          expect(body).toEqual({
+            type: 'insert_content',
+            content: '- Follow up',
+            position: { type: 'after_content', anchor: '## Action items' },
+          });
+          return HttpResponse.json({
+            object: 'page_markdown',
+            id: pageId,
+            markdown: '## Action items\n- Follow up',
+            truncated: false,
+            unknown_block_ids: [],
+          });
+        }),
+      );
+
+      const result = await notion.pages.updateMarkdown(pageId, {
+        type: 'insert_content',
+        content: '- Follow up',
+        position: { type: 'after_content', anchor: '## Action items' },
+      });
+
+      expect(result.object).toBe('page_markdown');
+    });
+
+    it('should retrieve a people property item list that holds a user and a group', async () => {
+      server.use(
+        http.get(`${NOTION_TEST_BASE_URL}/v1/pages/${pageId}/properties/abc%3D`, ({ request }) => {
+          const url = new URL(request.url);
+          expect(url.pathname).toBe(`/v1/pages/${pageId}/properties/abc%3D`);
+          expect(url.searchParams.get('page_size')).toBe('2');
+          return HttpResponse.json({
+            object: 'list',
+            results: [
+              {
+                object: 'property_item',
+                id: 'abc%3D',
+                type: 'people',
+                people: { object: 'user', id: '323e4567-e89b-12d3-a456-426614174000' },
+              },
+              {
+                object: 'property_item',
+                id: 'abc%3D',
+                type: 'people',
+                people: {
+                  object: 'group',
+                  id: '423e4567-e89b-12d3-a456-426614174000',
+                  name: 'Engineering',
+                },
+              },
+            ],
+            next_cursor: 'cursor-2',
+            has_more: true,
+            type: 'property_item',
+            property_item: { id: 'abc%3D', type: 'people', next_url: null, people: {} },
+          });
+        }),
+      );
+
+      const result = await notion.pages.properties.retrieve(pageId, 'abc%3D', { page_size: 2 });
+
+      expect(result.object).toBe('list');
+      if (result.object !== 'list') return;
+      expect(result.has_more).toBe(true);
+      expect(result.results.map((item) => item.people?.object)).toEqual(['user', 'group']);
+    });
+
+    it('should throw a NotionAPIError when the property does not exist', async () => {
+      server.use(
+        http.get(`${NOTION_TEST_BASE_URL}/v1/pages/${pageId}/properties/missing`, () =>
+          HttpResponse.json(buildErrorBody(404, 'object_not_found', 'Property not found'), {
+            status: 404,
+          }),
+        ),
+      );
+
+      try {
+        await notion.pages.properties.retrieve(pageId, 'missing');
+        expect.unreachable('Should have thrown');
+      } catch (error) {
+        expect(error).toBeInstanceOf(NotionAPIError);
+        expect((error as NotionAPIError).isNotFound()).toBe(true);
+      }
     });
   });
 

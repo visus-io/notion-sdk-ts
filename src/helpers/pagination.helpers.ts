@@ -20,7 +20,7 @@ import type { PaginatedList } from '../schemas';
  *
  * // Collect all pages from a database query
  * const allPages = await paginate((cursor) =>
- *   notion.databases.query('database-id', {
+ *   notion.dataSources.query('data-source-id', {
  *     start_cursor: cursor,
  *     filter: filter.status('Status').equals('Active'),
  *   })
@@ -87,7 +87,7 @@ function nextCursor<T>(response: PaginatedList<T>): string | undefined {
  *
  * // Get all pages from a database query with filters
  * const pages = await paginate((cursor) =>
- *   notion.databases.query('database-id', {
+ *   notion.dataSources.query('data-source-id', {
  *     start_cursor: cursor,
  *     page_size: 100,
  *     filter: filter.status('Status').equals('Active'),
@@ -153,7 +153,7 @@ export async function paginate<T>(fetchPage: PaginatedFetchFunction<T>): Promise
  *
  * // Process database pages one at a time with filtering
  * for await (const page of paginateIterator((cursor) =>
- *   notion.databases.query('database-id', {
+ *   notion.dataSources.query('data-source-id', {
  *     start_cursor: cursor,
  *     filter: filter.status('Status').equals('Active'),
  *   })

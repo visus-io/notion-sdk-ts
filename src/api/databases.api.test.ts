@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DatabasesAPI } from './databases.api';
 import type { NotionClient } from '../client';
-import { Database, Page } from '../models';
+import { Database } from '../models';
 import { NotionValidationError } from '../validation';
 
 describe('DatabasesAPI', () => {
@@ -53,173 +53,22 @@ describe('DatabasesAPI', () => {
     public_url: null,
   };
 
-  const mockPageResponse = {
-    object: 'page',
-    id: '223e4567-e89b-12d3-a456-426614174000',
-    created_time: '2023-01-01T00:00:00.000Z',
-    created_by: { object: 'user', id: '323e4567-e89b-12d3-a456-426614174000' },
-    last_edited_time: '2023-01-02T00:00:00.000Z',
-    last_edited_by: { object: 'user', id: '323e4567-e89b-12d3-a456-426614174000' },
-    in_trash: false,
-    icon: null,
-    cover: null,
-    parent: { type: 'database_id', database_id: '123e4567-e89b-12d3-a456-426614174000' },
-    properties: {
-      Name: {
-        id: 'title',
-        type: 'title',
-        title: [
-          {
-            type: 'text',
-            text: { content: 'Test Page', link: null },
-            annotations: {
-              bold: false,
-              italic: false,
-              strikethrough: false,
-              underline: false,
-              code: false,
-              color: 'default',
-            },
-            plain_text: 'Test Page',
-            href: null,
-          },
-        ],
-      },
-    },
-    url: 'https://notion.so/test',
-    public_url: null,
-  };
-
-  const mockPaginatedPageResponse = {
-    object: 'list',
-    results: [mockPageResponse],
-    next_cursor: null,
-    has_more: false,
-    type: 'page',
-  };
-
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   describe('retrieve', () => {
-    it('should retrieve a database with filter_properties', async () => {
+    it('should retrieve a database without query parameters', async () => {
       vi.mocked(mockClient.request).mockResolvedValue(mockDatabaseResponse);
 
-      await databasesAPI.retrieve('123e4567-e89b-12d3-a456-426614174000', {
-        filter_properties: ['prop1', 'prop2'],
-      });
+      const result = await databasesAPI.retrieve('123e4567-e89b-12d3-a456-426614174000');
 
       expect(mockClient.request).toHaveBeenCalledWith({
         method: 'GET',
         path: '/databases/123e4567-e89b-12d3-a456-426614174000',
-        query: { filter_properties: ['prop1', 'prop2'] },
+        query: undefined,
       });
-    });
-
-    it('should throw validation error when filter_properties exceeds limit', async () => {
-      const tooManyProperties = new Array(101).fill('prop');
-
-      await expect(
-        databasesAPI.retrieve('123e4567-e89b-12d3-a456-426614174000', {
-          filter_properties: tooManyProperties,
-        }),
-      ).rejects.toThrow(NotionValidationError);
-    });
-  });
-
-  describe('query', () => {
-    it('should query a database without options', async () => {
-      vi.mocked(mockClient.request).mockResolvedValue(mockPaginatedPageResponse);
-
-      const result = await databasesAPI.query('123e4567-e89b-12d3-a456-426614174000');
-
-      expect(mockClient.request).toHaveBeenCalledWith({
-        method: 'POST',
-        path: '/databases/123e4567-e89b-12d3-a456-426614174000/query',
-        body: undefined,
-      });
-      expect(result.object).toBe('list');
-      expect(result.results).toHaveLength(1);
-      expect(result.results[0]).toBeInstanceOf(Page);
-      expect(result.type).toBe('page');
-    });
-
-    it('should query a database with filter', async () => {
-      vi.mocked(mockClient.request).mockResolvedValue(mockPaginatedPageResponse);
-
-      const filter = {
-        property: 'Status',
-        select: { equals: 'Done' },
-      };
-
-      await databasesAPI.query('123e4567-e89b-12d3-a456-426614174000', { filter });
-
-      expect(mockClient.request).toHaveBeenCalledWith({
-        method: 'POST',
-        path: '/databases/123e4567-e89b-12d3-a456-426614174000/query',
-        body: { filter },
-      });
-    });
-
-    it('should query a database with sorts', async () => {
-      vi.mocked(mockClient.request).mockResolvedValue(mockPaginatedPageResponse);
-
-      const sorts = [
-        { property: 'Name', direction: 'ascending' as const },
-        { timestamp: 'created_time' as const, direction: 'descending' as const },
-      ];
-
-      await databasesAPI.query('123e4567-e89b-12d3-a456-426614174000', { sorts });
-
-      expect(mockClient.request).toHaveBeenCalledWith({
-        method: 'POST',
-        path: '/databases/123e4567-e89b-12d3-a456-426614174000/query',
-        body: { sorts },
-      });
-    });
-
-    it('should query a database with pagination parameters', async () => {
-      vi.mocked(mockClient.request).mockResolvedValue(mockPaginatedPageResponse);
-
-      await databasesAPI.query('123e4567-e89b-12d3-a456-426614174000', {
-        page_size: 50,
-        start_cursor: 'cursor123',
-      });
-
-      expect(mockClient.request).toHaveBeenCalledWith({
-        method: 'POST',
-        path: '/databases/123e4567-e89b-12d3-a456-426614174000/query',
-        body: {
-          page_size: 50,
-          start_cursor: 'cursor123',
-        },
-      });
-    });
-
-    it('should query a database with filter_properties', async () => {
-      vi.mocked(mockClient.request).mockResolvedValue(mockPaginatedPageResponse);
-
-      await databasesAPI.query('123e4567-e89b-12d3-a456-426614174000', {
-        filter_properties: ['Name', 'Status'],
-      });
-
-      expect(mockClient.request).toHaveBeenCalledWith({
-        method: 'POST',
-        path: '/databases/123e4567-e89b-12d3-a456-426614174000/query',
-        query: { filter_properties: ['Name', 'Status'] },
-        body: undefined,
-      });
-    });
-
-    it('should throw validation error when filter_properties exceeds limit', async () => {
-      const tooManyProperties = new Array(101).fill('prop');
-
-      await expect(
-        databasesAPI.query('123e4567-e89b-12d3-a456-426614174000', {
-          filter_properties: tooManyProperties,
-        }),
-      ).rejects.toThrow(NotionValidationError);
+      expect(result).toBeInstanceOf(Database);
     });
   });
 

@@ -25,7 +25,7 @@ describe('BlocksAPI integration', () => {
     it('should retrieve a block over the network and send the fixed request headers', async () => {
       server.use(
         http.get(`${NOTION_TEST_BASE_URL}/v1/blocks/${blockId}`, ({ request }) => {
-          expect(request.headers.get('Notion-Version')).toBe('2026-03-11');
+          expect(request.headers.get('Notion-Version')).toBe('2026-12-01');
           expect(request.headers.get('Authorization')).toBe(`Bearer ${NOTION_TEST_AUTH_TOKEN}`);
           return HttpResponse.json(buildBlockResponse({ id: blockId }));
         }),
@@ -229,6 +229,85 @@ describe('BlocksAPI integration', () => {
       });
 
       expect(result.results[0]).toBeInstanceOf(Block);
+    });
+  });
+
+  describe('meetingNotes.create / update', () => {
+    const calendarEvent = {
+      calendar: { account_id: 'account-1', calendar_id: 'calendar-1' },
+      event_id: 'event-1',
+    };
+
+    const meetingNoteBlock = (): Record<string, unknown> => {
+      const { parent: _parent, paragraph: _paragraph, ...base } = buildBlockResponse();
+      return {
+        ...base,
+        type: 'meeting_notes',
+        meeting_notes: {
+          is_full_page: true,
+          status: 'notes_ready',
+          calendar_event: { event_id: 'event-1' },
+        },
+      };
+    };
+
+    it('should POST a meeting note and parse a block without a parent', async () => {
+      server.use(
+        http.post(`${NOTION_TEST_BASE_URL}/v1/meeting_notes`, async ({ request }) => {
+          expect(await request.json()).toEqual({ calendar_event: calendarEvent });
+          return HttpResponse.json({
+            object: 'meeting_note_page_result',
+            meeting_note: meetingNoteBlock(),
+            created: true,
+          });
+        }),
+      );
+
+      const result = await notion.blocks.meetingNotes.create({ calendar_event: calendarEvent });
+
+      expect(result.created).toBe(true);
+      expect(result.meeting_note.meeting_notes?.calendar_event?.event_id).toBe('event-1');
+    });
+
+    it('should PATCH a meeting note and return the other linked meeting notes', async () => {
+      server.use(
+        http.patch(`${NOTION_TEST_BASE_URL}/v1/meeting_notes/${blockId}`, async ({ request }) => {
+          expect(await request.json()).toEqual({
+            calendar_event: calendarEvent,
+            allow_other_meeting_notes: true,
+          });
+          return HttpResponse.json({
+            object: 'meeting_note_page_result',
+            meeting_note: meetingNoteBlock(),
+            other_meeting_note_ids: ['323e4567-e89b-12d3-a456-426614174000'],
+          });
+        }),
+      );
+
+      const result = await notion.blocks.meetingNotes.update(blockId, {
+        calendar_event: calendarEvent,
+        allow_other_meeting_notes: true,
+      });
+
+      expect(result.other_meeting_note_ids).toEqual(['323e4567-e89b-12d3-a456-426614174000']);
+    });
+
+    it('should throw a NotionAPIError on a 409 when other meeting notes use the event', async () => {
+      server.use(
+        http.patch(`${NOTION_TEST_BASE_URL}/v1/meeting_notes/${blockId}`, () =>
+          HttpResponse.json(buildErrorBody(409, 'conflict_error', 'Other meeting notes exist'), {
+            status: 409,
+          }),
+        ),
+      );
+
+      try {
+        await notion.blocks.meetingNotes.update(blockId, { calendar_event: calendarEvent });
+        expect.unreachable('Should have thrown');
+      } catch (error) {
+        expect(error).toBeInstanceOf(NotionAPIError);
+        expect((error as NotionAPIError).status).toBe(409);
+      }
     });
   });
 

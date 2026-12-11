@@ -142,7 +142,7 @@ describe('SkillsAPI integration', () => {
       server.use(
         http.post(`${AI_URL}/skills/${SKILL_ID}/upload`, async ({ request }) => {
           expect(request.headers.get('Authorization')).toBe(`Bearer ${NOTION_TEST_AUTH_TOKEN}`);
-          expect(request.headers.get('Notion-Version')).toBe('2026-03-11');
+          expect(request.headers.get('Notion-Version')).toBe('2026-12-01');
           expect(request.headers.get('Content-Type')).toMatch(/^multipart\/form-data; boundary=/);
 
           const form = await request.formData();

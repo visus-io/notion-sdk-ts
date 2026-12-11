@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { userSchema } from './user.schema';
+import { groupSchema, peopleEntrySchema, userSchema } from './user.schema';
 
 describe('userSchema', () => {
   describe('person user', () => {
@@ -258,5 +258,63 @@ describe('userSchema', () => {
         expect(result.data.bot.workspace_name).toBe('Workspace');
       }
     });
+  });
+
+  // ---------------------------------------------------------------------------
+  // API version 2026-12-01
+  // ---------------------------------------------------------------------------
+
+  describe('null person name', () => {
+    it('should parse a person with a null name', () => {
+      const result = userSchema.safeParse({
+        object: 'user',
+        id: '123e4567-e89b-12d3-a456-426614174000',
+        type: 'person',
+        name: null,
+        avatar_url: null,
+        person: { email: 'nameless@example.com' },
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.data && 'name' in result.data ? result.data.name : 'missing').toBeNull();
+    });
+  });
+});
+
+describe('groupSchema', () => {
+  it('should parse a permission group', () => {
+    const result = groupSchema.safeParse({
+      object: 'group',
+      id: '123e4567-e89b-12d3-a456-426614174000',
+      name: 'Engineering',
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it('should parse a group with a null name', () => {
+    const result = groupSchema.safeParse({
+      object: 'group',
+      id: '123e4567-e89b-12d3-a456-426614174000',
+      name: null,
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it('should reject a group with an invalid ID', () => {
+    expect(groupSchema.safeParse({ object: 'group', id: 'not-a-uuid', name: null }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe('peopleEntrySchema', () => {
+  it('should parse a user and a group', () => {
+    const user = { object: 'user', id: '123e4567-e89b-12d3-a456-426614174000' };
+    const group = { object: 'group', id: '223e4567-e89b-12d3-a456-426614174000', name: 'Ops' };
+
+    expect(peopleEntrySchema.parse(user).object).toBe('user');
+    expect(peopleEntrySchema.parse(group).object).toBe('group');
   });
 });

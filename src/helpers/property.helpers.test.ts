@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NotionValidationError } from '../validation';
 import { prop } from './property.helpers';
 import { richText } from './richText.helpers';
 
@@ -165,6 +166,20 @@ describe('property helpers', () => {
           { object: 'user', id: 'user-2' },
         ],
       });
+    });
+
+    it('should create a group entry from a { group } input', () => {
+      expect(prop.people(['user-1', { group: 'group-1' }])).toEqual({
+        people: [
+          { object: 'user', id: 'user-1' },
+          { object: 'group', id: 'group-1' },
+        ],
+      });
+    });
+
+    it('should accept 100 entries and reject 101', () => {
+      expect(prop.people(new Array(100).fill('user-1')).people).toHaveLength(100);
+      expect(() => prop.people(new Array(101).fill('user-1'))).toThrow(NotionValidationError);
     });
   });
 

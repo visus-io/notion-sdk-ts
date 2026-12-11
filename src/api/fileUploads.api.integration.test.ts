@@ -33,7 +33,7 @@ describe('FileUploadsAPI integration', () => {
     it('should initiate a file upload and return the upload URLs', async () => {
       server.use(
         http.post(`${NOTION_TEST_BASE_URL}/v1/file_uploads`, ({ request }) => {
-          expect(request.headers.get('Notion-Version')).toBe('2026-03-11');
+          expect(request.headers.get('Notion-Version')).toBe('2026-12-01');
           return HttpResponse.json(
             buildFileUploadResponse({
               id: fileUploadId,
@@ -117,7 +117,7 @@ describe('FileUploadsAPI integration', () => {
       expect(result.isUploaded()).toBe(true);
       expect(uploadedText).toBe('file contents');
       expect(uploadAuthHeader).toBe(`Bearer ${NOTION_TEST_AUTH_TOKEN}`);
-      expect(uploadVersionHeader).toBe('2026-03-11');
+      expect(uploadVersionHeader).toBe('2026-12-01');
       expect(uploadContentType).toMatch(/^multipart\/form-data/);
     });
 
@@ -125,7 +125,7 @@ describe('FileUploadsAPI integration', () => {
       const calls: string[] = [];
       const trackingFetch: typeof fetch = (input, init) => {
         calls.push(typeof input === 'string' ? input : input.toString());
-        return fetch(input as RequestInfo, init as RequestInit);
+        return fetch(input, init);
       };
 
       const client = new Notion({

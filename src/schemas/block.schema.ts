@@ -4,7 +4,7 @@ import { NOTION_COLORS } from './colors';
 import { iconSchema } from './icon.schema';
 import { parentSchema } from './parent.schema';
 import { richTextSchema } from './richText.schema';
-import { notionDateStringSchema } from './shared.schema';
+import { notionDateStringSchema, type OpenEnum, openEnumSchema } from './shared.schema';
 import { userSchema } from './user.schema';
 
 /**
@@ -69,6 +69,34 @@ const mediaBlockContentSchema = z
     error: 'A media block must include the file object that matches its `type`.',
     path: ['type'],
   });
+
+/**
+ * Status values of a meeting-notes block. Notion can add values, so the schema accepts any
+ * string.
+ *
+ * @category Blocks
+ */
+export const MEETING_NOTE_STATUSES = [
+  'transcription_not_started',
+  'transcription_paused',
+  'transcription_in_progress',
+  'transcription_failed',
+  'summary_in_progress',
+  'notes_ready',
+] as const;
+
+/**
+ * @category Blocks
+ */
+export type MeetingNoteStatus = OpenEnum<(typeof MEETING_NOTE_STATUSES)[number]>;
+
+/** One merged area of a table. All indexes start at 0. */
+const mergedCellSchema = z.object({
+  row_index: z.int(),
+  column_index: z.int(),
+  row_span: z.int(),
+  column_span: z.int(),
+});
 
 /**
  * @category Blocks
@@ -270,6 +298,11 @@ export const blockSchema = z.object({
       table_width: z.int(),
       has_column_header: z.boolean(),
       has_row_header: z.boolean(),
+      /**
+       * Read-only. Each entry is one merged area. Notion sorts the entries by `row_index`,
+       * then by `column_index`. A table without merged cells has an empty array.
+       */
+      merged_cells: z.array(mergedCellSchema).optional(),
     })
     .optional(),
   table_of_contents: z
@@ -309,21 +342,35 @@ export const blockSchema = z.object({
       },
     })
     .optional(),
-  // Meeting-notes blocks are server-managed: title/status/child-block-ids are populated
-  // by Notion, not hand-constructed by clients. Exact `status` enum values weren't
-  // confirmed against a live response, so it's kept permissive (a trimmed string)
-  // rather than a guessed closed enum, to avoid rejecting valid live responses.
+  // Notion manages meeting-notes blocks on the server. Create one with
+  // `blocks.meetingNotes.create()`, not with a block in `children`.
   meeting_notes: z
     .object({
-      title: richTextSchema,
-      status: z.string().trim(),
-      children: z.object({
-        summary_block_id: z.uuid().nullish(),
-        notes_block_id: z.uuid().nullish(),
-        transcript_block_id: z.uuid().nullish(),
-      }),
-      calendar_event: z.unknown().nullish(),
-      recording: z.unknown().nullish(),
+      /** `true` when the meeting note is a full page, not a block in a page. */
+      is_full_page: z.boolean().optional(),
+      title: richTextSchema.optional(),
+      status: openEnumSchema(MEETING_NOTE_STATUSES).optional(),
+      children: z
+        .object({
+          summary_block_id: z.uuid().nullish(),
+          notes_block_id: z.uuid().nullish(),
+          transcript_block_id: z.uuid().nullish(),
+        })
+        .optional(),
+      calendar_event: z
+        .looseObject({
+          start_time: z.string().trim().nullish(),
+          end_time: z.string().trim().nullish(),
+          event_id: z.string().trim().nullish(),
+          attendees: z.array(z.unknown()).nullish(),
+        })
+        .nullish(),
+      recording: z
+        .looseObject({
+          start_time: z.string().trim().nullish(),
+          end_time: z.string().trim().nullish(),
+        })
+        .nullish(),
     })
     .optional(),
   unsupported: z.object({}).optional(),

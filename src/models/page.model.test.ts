@@ -318,4 +318,50 @@ describe('Page', () => {
     expect(page.isArchived).toBe(false);
     expect(page.isLocked).toBe(false);
   });
+
+  it('should read the title of a page that holds only the title property', () => {
+    const page = new Page({
+      object: 'page',
+      id: '123e4567-e89b-12d3-a456-426614174000',
+      created_time: '2026-12-01T00:00:00.000Z',
+      created_by: { object: 'user', id: '223e4567-e89b-12d3-a456-426614174000' },
+      last_edited_time: '2026-12-01T00:00:00.000Z',
+      last_edited_by: { object: 'user', id: '223e4567-e89b-12d3-a456-426614174000' },
+      in_trash: false,
+      icon: null,
+      cover: null,
+      properties: {
+        Name: {
+          id: 'title',
+          type: 'title',
+          title: [
+            {
+              type: 'text',
+              text: { content: 'Search result', link: null },
+              annotations: {
+                bold: false,
+                italic: false,
+                strikethrough: false,
+                underline: false,
+                code: false,
+                color: 'default',
+              },
+              plain_text: 'Search result',
+              href: null,
+            },
+          ],
+        },
+      },
+      parent: {
+        type: 'data_source_id',
+        data_source_id: '323e4567-e89b-12d3-a456-426614174000',
+        database_id: '423e4567-e89b-12d3-a456-426614174000',
+      },
+      url: 'https://notion.so/page',
+      public_url: null,
+    });
+
+    expect(page.getTitle()).toBe('Search result');
+    expect(page.getProperty('Status')).toBeUndefined();
+  });
 });

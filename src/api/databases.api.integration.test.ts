@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { NotionAPIError } from '../errors';
-import { Database, Page } from '../models';
+import { Database } from '../models';
 import { Notion } from '../notion';
 import {
   buildDatabaseResponse,
@@ -30,7 +30,7 @@ describe('DatabasesAPI integration', () => {
     it('should retrieve a database over the network and send the fixed request headers', async () => {
       server.use(
         http.get(`${NOTION_TEST_BASE_URL}/v1/databases/${databaseId}`, ({ request }) => {
-          expect(request.headers.get('Notion-Version')).toBe('2026-03-11');
+          expect(request.headers.get('Notion-Version')).toBe('2026-12-01');
           expect(request.headers.get('Authorization')).toBe(`Bearer ${NOTION_TEST_AUTH_TOKEN}`);
           return HttpResponse.json(buildDatabaseResponse({ id: databaseId }));
         }),
@@ -40,79 +40,6 @@ describe('DatabasesAPI integration', () => {
 
       expect(result).toBeInstanceOf(Database);
       expect(result.id).toBe(databaseId);
-    });
-  });
-
-  describe('query', () => {
-    it('should query a database and return a paginated list of pages', async () => {
-      server.use(
-        http.post(`${NOTION_TEST_BASE_URL}/v1/databases/${databaseId}/query`, () =>
-          HttpResponse.json({
-            object: 'list',
-            results: [buildPageResponse()],
-            next_cursor: null,
-            has_more: false,
-            type: 'page',
-          }),
-        ),
-      );
-
-      const result = await notion.databases.query(databaseId, {
-        filter: { property: 'Name', title: { is_not_empty: true } },
-      });
-
-      expect(result.results).toHaveLength(1);
-      expect(result.results[0]).toBeInstanceOf(Page);
-    });
-
-    it('should forward request_status from a truncated query result', async () => {
-      server.use(
-        http.post(`${NOTION_TEST_BASE_URL}/v1/databases/${databaseId}/query`, () =>
-          HttpResponse.json({
-            object: 'list',
-            results: [buildPageResponse()],
-            next_cursor: null,
-            has_more: false,
-            type: 'page',
-            request_status: {
-              type: 'incomplete',
-              incomplete_reason: 'query_result_limit_reached',
-            },
-          }),
-        ),
-      );
-
-      const result = await notion.databases.query(databaseId);
-
-      expect(result.request_status).toEqual({
-        type: 'incomplete',
-        incomplete_reason: 'query_result_limit_reached',
-      });
-    });
-
-    it('should send filter_properties as repeated query string parameters, not in the body', async () => {
-      server.use(
-        http.post(
-          `${NOTION_TEST_BASE_URL}/v1/databases/${databaseId}/query`,
-          async ({ request }) => {
-            const url = new URL(request.url);
-            expect(url.searchParams.getAll('filter_properties')).toEqual(['Name', 'Status']);
-
-            const rawBody = await request.text();
-            expect(rawBody).toBe('');
-
-            return HttpResponse.json({
-              object: 'list',
-              results: [],
-              next_cursor: null,
-              has_more: false,
-              type: 'page',
-            });
-          },
-        ),
-      );
-
-      await notion.databases.query(databaseId, { filter_properties: ['Name', 'Status'] });
     });
   });
 
@@ -269,9 +196,9 @@ describe('DatabasesAPI integration', () => {
   // ---------------------------------------------------------------------------
 
   describe('error handling', () => {
-    it('should throw a NotionAPIError with isNotFound() when querying an unknown database', async () => {
+    it('should throw a NotionAPIError with isNotFound() when retrieving an unknown database', async () => {
       server.use(
-        http.post(`${NOTION_TEST_BASE_URL}/v1/databases/unknown-id/query`, () =>
+        http.get(`${NOTION_TEST_BASE_URL}/v1/databases/unknown-id`, () =>
           HttpResponse.json(buildErrorBody(404, 'object_not_found', 'Database not found'), {
             status: 404,
           }),
@@ -279,7 +206,7 @@ describe('DatabasesAPI integration', () => {
       );
 
       try {
-        await notion.databases.query('unknown-id');
+        await notion.databases.retrieve('unknown-id');
         expect.unreachable('Should have thrown');
       } catch (error) {
         expect(error).toBeInstanceOf(NotionAPIError);

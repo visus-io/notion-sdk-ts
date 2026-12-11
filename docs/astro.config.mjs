@@ -30,6 +30,7 @@ const CATEGORY_ORDER = [
   'Agents',
   'Custom Emoji & Icons',
   'Search',
+  'OAuth',
   'Helpers',
   'Pagination',
   'Shared Types',

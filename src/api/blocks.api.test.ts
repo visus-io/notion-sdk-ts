@@ -156,12 +156,12 @@ describe('BlocksAPI', () => {
       {
         desc: 'after_block',
         position: {
-          type: 'after_block',
+          type: 'after_block' as const,
           after_block: { id: '423e4567-e89b-12d3-a456-426614174000' },
         },
       },
-      { desc: 'start', position: { type: 'start' } },
-      { desc: 'end', position: { type: 'end' } },
+      { desc: 'start', position: { type: 'start' as const } },
+      { desc: 'end', position: { type: 'end' as const } },
     ])('should append children with $desc position', async ({ position }) => {
       vi.mocked(mockClient.request).mockResolvedValue(mockPaginatedResponse);
 
@@ -227,6 +227,84 @@ describe('BlocksAPI', () => {
         NotionValidationError,
       );
       await expect(blocksAPI.meetingNotes.query({ limit: 51 })).rejects.toThrow(
+        NotionValidationError,
+      );
+    });
+  });
+
+  describe('meetingNotes.create', () => {
+    const meetingNoteResponse = {
+      object: 'meeting_note_page_result',
+      meeting_note: {
+        object: 'block',
+        id: '123e4567-e89b-12d3-a456-426614174000',
+        type: 'meeting_notes',
+        created_time: '2026-12-01T00:00:00.000Z',
+        last_edited_time: '2026-12-01T00:00:00.000Z',
+        created_by: { object: 'user', id: '223e4567-e89b-12d3-a456-426614174000' },
+        last_edited_by: { object: 'user', id: '223e4567-e89b-12d3-a456-426614174000' },
+        has_children: true,
+        in_trash: false,
+        meeting_notes: { is_full_page: true },
+      },
+      created: true,
+    };
+
+    it('should not retry a create without a calendar event on a server error', async () => {
+      vi.mocked(mockClient.request).mockResolvedValue(meetingNoteResponse);
+
+      const result = await blocksAPI.meetingNotes.create({ title: 'Weekly sync' });
+
+      expect(mockClient.request).toHaveBeenCalledWith({
+        method: 'POST',
+        path: '/meeting_notes',
+        body: { title: 'Weekly sync' },
+        retryOnServerError: false,
+      });
+      expect(result.created).toBe(true);
+      expect(result.meeting_note.meeting_notes?.is_full_page).toBe(true);
+    });
+
+    it('should keep the retry for a create with a calendar event', async () => {
+      vi.mocked(mockClient.request).mockResolvedValue({ ...meetingNoteResponse, created: false });
+      const calendarEvent = {
+        calendar: { account_id: 'account-1', calendar_id: 'calendar-1' },
+        event_id: 'event-1',
+      };
+
+      const result = await blocksAPI.meetingNotes.create({ calendar_event: calendarEvent });
+
+      expect(mockClient.request).toHaveBeenCalledWith({
+        method: 'POST',
+        path: '/meeting_notes',
+        body: { calendar_event: calendarEvent },
+      });
+      expect(result.created).toBe(false);
+    });
+
+    it.each([
+      { title: 'Weekly sync' },
+      { markdown: '# Notes' },
+      { markdown_version: 'v2' as const },
+      { parent: { type: 'page_id' as const, page_id: '123e4567-e89b-12d3-a456-426614174000' } },
+    ])('should reject calendar_event together with %j', async (contentField) => {
+      await expect(
+        blocksAPI.meetingNotes.create({
+          ...contentField,
+          calendar_event: {
+            calendar: { account_id: 'account-1', calendar_id: 'calendar-1' },
+            event_id: 'event-1',
+          },
+        }),
+      ).rejects.toThrow(NotionValidationError);
+      expect(mockClient.request).not.toHaveBeenCalled();
+    });
+
+    it('should accept a title of 2,000 characters and reject 2,001', async () => {
+      vi.mocked(mockClient.request).mockResolvedValue(meetingNoteResponse);
+
+      await blocksAPI.meetingNotes.create({ title: 'a'.repeat(2_000) });
+      await expect(blocksAPI.meetingNotes.create({ title: 'a'.repeat(2_001) })).rejects.toThrow(
         NotionValidationError,
       );
     });

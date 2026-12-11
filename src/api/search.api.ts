@@ -66,6 +66,9 @@ export interface SearchOptions extends PaginationParameters {
   /**
    * Page property names or IDs to include in each page result (max 100). Notion skips a
    * name or ID that does not exist on a page.
+   *
+   * On Notion API version `2026-12-01`, each page result contains only the title property when
+   * you omit this option.
    */
   filter_properties?: string[];
 }

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { block } from './block.helpers';
 import { richText } from './richText.helpers';
-import { blockSchema } from '../schemas';
 
 describe('block helpers', () => {
   // -----------------------------------------------------------------------
@@ -177,41 +176,6 @@ describe('block helpers', () => {
     it('should create a template block', () => {
       const result = block.template('Template title');
       expect(result.type).toBe('template');
-    });
-  });
-
-  describe('meetingNotes (deprecated)', () => {
-    it('should create a meeting_notes block', () => {
-      const result = block.meetingNotes('Meeting transcript text');
-      expect(result.type).toBe('meeting_notes');
-      expect(result.meeting_notes).toHaveProperty('rich_text');
-    });
-
-    it('should accept children', () => {
-      const result = block.meetingNotes('Meeting content', {
-        children: [block.paragraph('Nested content')],
-      });
-      const t = result.meeting_notes as { children?: unknown[] };
-      expect(t.children).toHaveLength(1);
-    });
-
-    it('should no longer match the real meeting_notes block shape (regression)', () => {
-      const result = block.meetingNotes('Meeting content');
-      const fullBlock = {
-        object: 'block' as const,
-        id: '123e4567-e89b-12d3-a456-426614174000',
-        parent: { type: 'page_id' as const, page_id: '223e4567-e89b-12d3-a456-426614174000' },
-        created_time: '2024-01-01T00:00:00.000Z',
-        created_by: { object: 'user' as const, id: '323e4567-e89b-12d3-a456-426614174000' },
-        last_edited_time: '2024-01-02T00:00:00.000Z',
-        last_edited_by: { object: 'user' as const, id: '323e4567-e89b-12d3-a456-426614174000' },
-        in_trash: false,
-        has_children: false,
-        ...result,
-      };
-
-      const parsed = blockSchema.safeParse(fullBlock);
-      expect(parsed.success).toBe(false);
     });
   });
 

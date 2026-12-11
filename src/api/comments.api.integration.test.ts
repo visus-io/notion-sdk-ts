@@ -27,7 +27,7 @@ describe('CommentsAPI integration', () => {
         http.get(`${NOTION_TEST_BASE_URL}/v1/comments`, ({ request }) => {
           const url = new URL(request.url);
           expect(url.searchParams.get('block_id')).toBe(pageId);
-          expect(request.headers.get('Notion-Version')).toBe('2026-03-11');
+          expect(request.headers.get('Notion-Version')).toBe('2026-12-01');
           return HttpResponse.json({
             object: 'list',
             results: [buildCommentResponse()],

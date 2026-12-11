@@ -254,25 +254,6 @@ function template(text: RichTextInput, options?: { children?: unknown[] }): Bloc
   };
 }
 
-/**
- * @deprecated Notion manages meeting-notes blocks on the server. Notion populates the
- * real shape (`title`, `status`, and child block IDs for the summary, notes, and
- * transcript). Clients do not construct this shape by hand. This helper's
- * `rich_text`-based output no longer matches the `meeting_notes` shape in
- * `blockSchema`. Do not use this helper to create a meeting-notes block. It remains
- * only to avoid an abrupt removal from the helper surface. Do not use it in new code.
- */
-function meetingNotes(text: RichTextInput, options?: { children?: unknown[] }): BlockObject {
-  return {
-    object: 'block',
-    type: 'meeting_notes',
-    meeting_notes: {
-      rich_text: resolveRichText(text),
-      ...(options?.children ? { children: options.children } : {}),
-    },
-  };
-}
-
 // ---------------------------------------------------------------------------
 // Code & equation blocks
 // ---------------------------------------------------------------------------
@@ -598,7 +579,6 @@ export const block = {
   quote,
   callout,
   template,
-  meetingNotes,
 
   // Code & equation
   code,

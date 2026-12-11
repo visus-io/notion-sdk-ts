@@ -55,7 +55,7 @@ class TimestampSortBuilder {
  * ```ts
  * import { sort } from '@visus-io/notion-sdk-ts';
  *
- * notion.databases.query('db-id', {
+ * notion.dataSources.query('data-source-id', {
  *   sorts: [
  *     sort.property('Priority').ascending(),
  *     sort.createdTime().descending(),

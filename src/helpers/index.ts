@@ -12,6 +12,7 @@ export {
 export type { PaginatedFetchFunction, WindowedFetchFunction } from './pagination.helpers';
 export { parent } from './parent.helpers';
 export { prop } from './property.helpers';
+export type { PeopleInput } from './property.helpers';
 export { RichTextBuilder, richText } from './richText.helpers';
 export { sort } from './sort.helpers';
 export { webhook } from './webhook.helpers';

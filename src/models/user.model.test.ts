@@ -187,4 +187,17 @@ describe('User', () => {
     expect(user.isCustomAgent()).toBe(false);
     expect(user.agentId).toBeUndefined();
   });
+
+  it('should return a null name and an email fallback for a person without a name', () => {
+    const user = new User({
+      object: 'user',
+      id: '123e4567-e89b-12d3-a456-426614174000',
+      type: 'person',
+      name: null,
+      person: { email: 'nameless@example.com' },
+    });
+
+    expect(user.name).toBeNull();
+    expect(user.getEmail()).toBe('nameless@example.com');
+  });
 });

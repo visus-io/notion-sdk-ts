@@ -24,7 +24,7 @@ describe('SearchAPI integration', () => {
     it('should return mixed page and data source results mapped to the correct model classes', async () => {
       server.use(
         http.post(`${NOTION_TEST_BASE_URL}/v1/search`, ({ request }) => {
-          expect(request.headers.get('Notion-Version')).toBe('2026-03-11');
+          expect(request.headers.get('Notion-Version')).toBe('2026-12-01');
           expect(request.headers.get('Authorization')).toBe(`Bearer ${NOTION_TEST_AUTH_TOKEN}`);
           return HttpResponse.json({
             object: 'list',

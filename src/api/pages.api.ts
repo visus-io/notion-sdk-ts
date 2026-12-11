@@ -5,10 +5,21 @@ import type {
   NotificationOptions,
   NotionPage,
   PageMarkdown,
+  PropertyItemResponse,
 } from '../schemas';
-import { markdownContentResponseSchema, pageMarkdownSchema, pageSchema } from '../schemas';
+import {
+  markdownContentResponseSchema,
+  pageMarkdownSchema,
+  pageSchema,
+  propertyItemResponseSchema,
+} from '../schemas';
 import { Page } from '../models';
-import { LIMITS, NotionValidationError, validateArrayLength } from '../validation';
+import {
+  LIMITS,
+  NotionValidationError,
+  validateArrayLength,
+  validateNumberRange,
+} from '../validation';
 import { BaseAPI } from './base.api';
 
 /**
@@ -51,7 +62,7 @@ export interface CreatePageOptions {
   markdown?: string;
 
   /**
-   * The syntax of `markdown`. `v1` is deprecated. Omit it to use the server default.
+   * The syntax of `markdown`. Omit it to use the server default, `v2`.
    */
   markdown_version?: MarkdownVersion;
 
@@ -96,7 +107,7 @@ export interface GetPageMarkdownOptions {
   /** Include meeting-note transcript content in the markdown output */
   include_transcript?: boolean;
 
-  /** The markdown syntax to return. `v1` is deprecated. Omit it to use the server default. */
+  /** The markdown syntax to return. Omit it to use the server default, `v2`. */
   markdown_version?: MarkdownVersion;
 }
 
@@ -115,14 +126,37 @@ export interface MarkdownContentUpdate {
 }
 
 /**
+ * Where `insert_content` puts the new markdown.
+ *
+ * - `start`: at the start of the page.
+ * - `end`: at the end of the page. This is the default when you omit `position`.
+ * - `after_content`: after the markdown that `anchor` identifies.
+ * - `before_content`: before the markdown that `anchor` identifies.
+ *
+ * An `anchor` must match exactly one place in the page. The match must start at the start of a
+ * block and include the markdown syntax, for example `## Action items`. Notion returns a
+ * `400 validation_error` for an anchor that matches no place or more than one place. Notion
+ * also rejects an anchor in a table, a column, a tab, a meeting-notes section, or a copied
+ * synced block.
+ *
+ * @category Pages
+ */
+export type MarkdownInsertPosition =
+  | { type: 'start' }
+  | { type: 'end' }
+  | { type: 'after_content'; anchor: string }
+  | { type: 'before_content'; anchor: string };
+
+/**
  * Options for updating a page's markdown content.
  */
 export type UpdatePageMarkdownOptions = {
-  /** The markdown syntax of the content. `v1` is deprecated. Omit it to use the server default. */
+  /** The markdown syntax of the content. Omit it to use the server default, `v2`. */
   markdown_version?: MarkdownVersion;
 } & (
   | {
       type: 'update_content';
+      /** The edits to apply (max 100) */
       content_updates: MarkdownContentUpdate[];
       allow_deleting_content?: boolean;
       allow_async?: boolean;
@@ -133,22 +167,48 @@ export type UpdatePageMarkdownOptions = {
       allow_deleting_content?: boolean;
       allow_async?: boolean;
     }
-  // Legacy variants.
   | {
       type: 'insert_content';
       content: string;
-      position?: { type: 'start' | 'end' };
-      after?: string;
-      allow_async?: boolean;
-    }
-  | {
-      type: 'replace_content_range';
-      content: string;
-      content_range: unknown;
-      allow_deleting_content?: boolean;
+      /** Where to insert `content`. Omit it to append to the end of the page. */
+      position?: MarkdownInsertPosition;
       allow_async?: boolean;
     }
 );
+
+/**
+ * Assert that a markdown update is in the Notion limits before the SDK sends it.
+ *
+ * @throws {NotionValidationError}
+ */
+function validateMarkdownUpdate(options: UpdatePageMarkdownOptions): void {
+  if (options.type === 'update_content') {
+    validateArrayLength(options.content_updates, LIMITS.ARRAY_ELEMENTS, 'content_updates');
+    return;
+  }
+  if (
+    options.type === 'insert_content' &&
+    (options.position?.type === 'after_content' || options.position?.type === 'before_content') &&
+    options.position.anchor.trim().length === 0
+  ) {
+    throw new NotionValidationError(
+      'insert_content position anchor must contain a character that is not whitespace',
+    );
+  }
+}
+
+/**
+ * Options for retrieving a page property item.
+ *
+ * @category Pages
+ */
+export interface RetrievePagePropertyOptions {
+  /** The cursor value from a previous response */
+  start_cursor?: string;
+
+  /** The number of items to return (max 100) */
+  page_size?: number;
+}
 
 /**
  * Options for updating a page.
@@ -194,6 +254,53 @@ export class PagesAPI extends BaseAPI<NotionPage, Page> {
   constructor(protected readonly client: NotionClient) {
     super(client);
   }
+
+  /**
+   * Page property operations.
+   */
+  readonly properties = {
+    /**
+     * Retrieve one property of a page.
+     *
+     * A page object returns at most 25 entries for a relation, rollup, rich text, title, or
+     * people property. Call this method to get all of the entries. For a list property, pass
+     * `next_cursor` from each response as `start_cursor` to get the next page of results.
+     *
+     * @param pageId - The ID of the page
+     * @param propertyId - The ID of the property, as Notion returns it. Notion URL-encodes some
+     * IDs, for example `a%3Ab`. Pass the ID unchanged.
+     * @param options - Pagination options
+     * @returns One property item, or a paginated list of property items
+     * @throws {NotionValidationError} If `page_size` is outside the range 1 to 100.
+     *
+     * @see https://developers.notion.com/reference/retrieve-a-page-property
+     */
+    retrieve: async (
+      pageId: string,
+      propertyId: string,
+      options?: RetrievePagePropertyOptions,
+    ): Promise<PropertyItemResponse> => {
+      if (options?.page_size !== undefined) {
+        validateNumberRange(options.page_size, 1, LIMITS.ARRAY_ELEMENTS, 'page_size');
+      }
+
+      const query: Record<string, string | number> = {};
+      if (options?.start_cursor !== undefined) {
+        query.start_cursor = options.start_cursor;
+      }
+      if (options?.page_size !== undefined) {
+        query.page_size = options.page_size;
+      }
+
+      const response = await this.client.request<unknown>({
+        method: 'GET',
+        path: `/pages/${pageId}/properties/${propertyId}`,
+        query: Object.keys(query).length > 0 ? query : undefined,
+      });
+
+      return propertyItemResponseSchema.parse(response);
+    },
+  };
 
   /**
    * Retrieve a page by ID.
@@ -267,6 +374,9 @@ export class PagesAPI extends BaseAPI<NotionPage, Page> {
    * does not match in the `warnings` array of the response. The request fails only when no
    * edit that changes content matches. An async update does not return warnings.
    *
+   * The SDK throws `NotionValidationError` before the request when `content_updates` has more than
+   * 100 edits, or when a `position.anchor` is empty or contains only whitespace.
+   *
    * A `504 gateway_timeout` response does not guarantee the write failed. The SDK
    * does not retry this call automatically on a `504`. Verify the page content before
    * you retry.
@@ -281,6 +391,8 @@ export class PagesAPI extends BaseAPI<NotionPage, Page> {
     pageId: string,
     options: UpdatePageMarkdownOptions,
   ): Promise<MarkdownContentResponse> {
+    validateMarkdownUpdate(options);
+
     const response = await this.client.request<unknown>({
       method: 'PATCH',
       path: `/pages/${pageId}/markdown`,
@@ -335,16 +447,5 @@ export class PagesAPI extends BaseAPI<NotionPage, Page> {
    */
   async restore(pageId: string): Promise<Page> {
     return this.update(pageId, { in_trash: false });
-  }
-
-  /**
-   * Move a page to trash (convenience method).
-   *
-   * @deprecated Use {@link trash} instead.
-   * @param pageId - The ID of the page to trash
-   * @returns The trashed page wrapped in a Page model
-   */
-  async archive(pageId: string): Promise<Page> {
-    return this.trash(pageId);
   }
 }
