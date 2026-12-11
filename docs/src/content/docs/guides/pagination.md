@@ -106,7 +106,7 @@ for (const block of allBlocks) {
 ```typescript
 // All pages from a database query
 const pages = await paginate((cursor) =>
-  notion.databases.query('database-id', {
+  notion.dataSources.query('data-source-id', {
     start_cursor: cursor,
     page_size: 100,
     filter: filter.status('Status').equals('Active'),
@@ -157,7 +157,7 @@ for await (const block of paginateIterator((cursor) =>
 ```typescript
 // Process database pages one at a time
 for await (const page of paginateIterator((cursor) =>
-  notion.databases.query('database-id', {
+  notion.dataSources.query('data-source-id', {
     start_cursor: cursor,
     filter: filter.status('Status').equals('Active'),
   }),
@@ -195,7 +195,7 @@ console.log(`Average per page: ${totalCount / pageCount}`);
 
 ```typescript
 const { items, pageCount, totalCount } = await paginateWithMetadata((cursor) =>
-  notion.databases.query('database-id', {
+  notion.dataSources.query('data-source-id', {
     start_cursor: cursor,
     page_size: 50,
     filter: filter.status('Status').equals('Done'),
@@ -299,7 +299,6 @@ These endpoints support pagination:
 | ------------------------ | ------------------------------------------------------------------------- |
 | `blocks.children.list()` | `paginate((c) => notion.blocks.children.list('id', { start_cursor: c }))` |
 | `comments.list()`        | `paginate((c) => notion.comments.list('id', { start_cursor: c }))`        |
-| `databases.query()`      | `paginate((c) => notion.databases.query('id', { start_cursor: c }))`      |
 | `dataSources.query()`    | `paginate((c) => notion.dataSources.query('id', { start_cursor: c }))`    |
 | `search.query()`         | `paginate((c) => notion.search.query({ start_cursor: c }))`               |
 | `users.list()`           | `paginate((c) => notion.users.list({ start_cursor: c }))`                 |
@@ -329,7 +328,7 @@ const blocks = await paginate((cursor) =>
 
 // More, smaller requests (useful for rate limit management)
 const pages = await paginate((cursor) =>
-  notion.databases.query('database-id', {
+  notion.dataSources.query('data-source-id', {
     start_cursor: cursor,
     page_size: 10, // Smaller batches
   }),
@@ -374,7 +373,7 @@ Combine pagination helpers with filters and sorts:
 import { filter, sort, paginate } from '@visus-io/notion-sdk-ts';
 
 const highPriorityTasks = await paginate((cursor) =>
-  notion.databases.query('database-id', {
+  notion.dataSources.query('data-source-id', {
     start_cursor: cursor,
     page_size: 100,
     filter: filter.and(
@@ -393,11 +392,11 @@ console.log(`Found ${highPriorityTasks.length} high-priority tasks`);
 Process results in batches while the SDK paginates:
 
 ```typescript
-async function processPagesInBatches(databaseId: string, batchSize: number) {
+async function processPagesInBatches(dataSourceId: string, batchSize: number) {
   let batch: Page[] = [];
 
   for await (const page of paginateIterator((cursor) =>
-    notion.databases.query(databaseId, { start_cursor: cursor }),
+    notion.dataSources.query(dataSourceId, { start_cursor: cursor }),
   )) {
     batch.push(page);
 
@@ -418,7 +417,7 @@ async function processBatch(pages: Page[]) {
   // Your batch processing logic
 }
 
-await processPagesInBatches('database-id', 25);
+await processPagesInBatches('data-source-id', 25);
 ```
 
 ### Early Termination
@@ -431,7 +430,7 @@ import { paginateIterator } from '@visus-io/notion-sdk-ts';
 let found = false;
 
 for await (const page of paginateIterator((cursor) =>
-  notion.databases.query('database-id', { start_cursor: cursor }),
+  notion.dataSources.query('data-source-id', { start_cursor: cursor }),
 )) {
   if (page.getTitle() === 'Target Page') {
     console.log('Found target page:', page.id);
@@ -499,7 +498,7 @@ async function countResults<T>(
 
 // Usage
 const taskCount = await countResults((cursor) =>
-  notion.databases.query('database-id', {
+  notion.dataSources.query('data-source-id', {
     start_cursor: cursor,
     filter: filter.status('Status').equals('To Do'),
   }),

@@ -398,7 +398,7 @@ async function fetchAndValidatePage(pageId: string) {
   const response = await fetch(`https://api.notion.com/v1/pages/${pageId}`, {
     headers: {
       Authorization: `Bearer ${process.env.NOTION_TOKEN}`,
-      'Notion-Version': '2026-03-11',
+      'Notion-Version': '2026-12-01',
     },
   });
 
@@ -460,7 +460,7 @@ const blocks = await getAllResults((cursor) =>
 // blocks is Block[]
 
 const pages = await getAllResults((cursor) =>
-  notion.databases.query('database-id', { start_cursor: cursor }),
+  notion.dataSources.query('data-source-id', { start_cursor: cursor }),
 );
 // pages is Page[]
 ```

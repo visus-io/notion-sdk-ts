@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PagesAPI } from './pages.api';
+import { PagesAPI, type UpdatePageMarkdownOptions } from './pages.api';
 import type { NotionClient } from '../client';
 import { Page } from '../models';
 import { NotionValidationError } from '../validation';
@@ -384,13 +384,13 @@ describe('PagesAPI', () => {
 
       await pagesAPI.getMarkdown('123e4567-e89b-12d3-a456-426614174000', {
         include_transcript: false,
-        markdown_version: 'v1',
+        markdown_version: 'v2',
       });
 
       expect(mockClient.request).toHaveBeenCalledWith({
         method: 'GET',
         path: '/pages/123e4567-e89b-12d3-a456-426614174000/markdown',
-        query: { include_transcript: 'false', markdown_version: 'v1' },
+        query: { include_transcript: 'false', markdown_version: 'v2' },
       });
     });
   });
@@ -404,23 +404,33 @@ describe('PagesAPI', () => {
       unknown_block_ids: [],
     };
 
-    it.each([
-      {
-        type: 'update_content' as const,
-        content_updates: [{ old_str: 'foo', new_str: 'bar' }],
-      },
-      { type: 'replace_content' as const, new_str: 'Replaced content' },
-      {
-        type: 'insert_content' as const,
-        content: 'Inserted content',
-        position: { type: 'end' as const },
-      },
-      {
-        type: 'replace_content_range' as const,
-        content: 'Ranged content',
-        content_range: { start: 0, end: 10 },
-      },
-    ])('should serialize a $type markdown update', async (options) => {
+    it.each<[string, UpdatePageMarkdownOptions]>([
+      [
+        'update_content',
+        { type: 'update_content', content_updates: [{ old_str: 'foo', new_str: 'bar' }] },
+      ],
+      ['replace_content', { type: 'replace_content', new_str: 'Replaced content' }],
+      [
+        'insert_content at the end',
+        { type: 'insert_content', content: 'Inserted content', position: { type: 'end' } },
+      ],
+      [
+        'insert_content after an anchor',
+        {
+          type: 'insert_content',
+          content: 'Inserted content',
+          position: { type: 'after_content', anchor: '## Action items' },
+        },
+      ],
+      [
+        'insert_content before an anchor',
+        {
+          type: 'insert_content',
+          content: 'Inserted content',
+          position: { type: 'before_content', anchor: '## Action items' },
+        },
+      ],
+    ])('should serialize a %s markdown update', async (_label, options) => {
       vi.mocked(mockClient.request).mockResolvedValue(mockMarkdownResponse);
 
       const result = await pagesAPI.updateMarkdown('123e4567-e89b-12d3-a456-426614174000', options);
@@ -432,6 +442,38 @@ describe('PagesAPI', () => {
         retryOnGatewayTimeout: false,
       });
       expect(result.object).toBe('page_markdown');
+    });
+
+    it.each(['', '  \n\t'])(
+      'should reject the insert_content anchor %j before the request',
+      async (anchor) => {
+        await expect(
+          pagesAPI.updateMarkdown('123e4567-e89b-12d3-a456-426614174000', {
+            type: 'insert_content',
+            content: 'Inserted content',
+            position: { type: 'after_content', anchor },
+          }),
+        ).rejects.toThrow(NotionValidationError);
+        expect(mockClient.request).not.toHaveBeenCalled();
+      },
+    );
+
+    it('should accept 100 content_updates and reject 101', async () => {
+      vi.mocked(mockClient.request).mockResolvedValue(mockMarkdownResponse);
+      const edit = { old_str: 'foo', new_str: 'bar' };
+
+      await pagesAPI.updateMarkdown('123e4567-e89b-12d3-a456-426614174000', {
+        type: 'update_content',
+        content_updates: new Array(100).fill(edit),
+      });
+
+      await expect(
+        pagesAPI.updateMarkdown('123e4567-e89b-12d3-a456-426614174000', {
+          type: 'update_content',
+          content_updates: new Array(101).fill(edit),
+        }),
+      ).rejects.toThrow(NotionValidationError);
+      expect(mockClient.request).toHaveBeenCalledTimes(1);
     });
 
     it('should parse an async_task response when allow_async is set', async () => {
@@ -451,6 +493,88 @@ describe('PagesAPI', () => {
       });
 
       expect(result.object).toBe('async_task');
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // properties.retrieve
+  // ---------------------------------------------------------------------------
+
+  describe('properties.retrieve', () => {
+    const pageId = '123e4567-e89b-12d3-a456-426614174000';
+
+    it('should send the property ID unchanged and parse a single property item', async () => {
+      vi.mocked(mockClient.request).mockResolvedValue({
+        object: 'property_item',
+        id: 'a%3Ab',
+        type: 'number',
+        number: 42,
+      });
+
+      const result = await pagesAPI.properties.retrieve(pageId, 'a%3Ab');
+
+      expect(mockClient.request).toHaveBeenCalledWith({
+        method: 'GET',
+        path: `/pages/${pageId}/properties/a%3Ab`,
+        query: undefined,
+      });
+      expect(result).toMatchObject({ object: 'property_item', type: 'number', number: 42 });
+    });
+
+    it('should send pagination options as query parameters', async () => {
+      vi.mocked(mockClient.request).mockResolvedValue({
+        object: 'list',
+        results: [],
+        next_cursor: null,
+        has_more: false,
+        type: 'property_item',
+        property_item: { id: 'title', type: 'title', next_url: null, title: {} },
+      });
+
+      await pagesAPI.properties.retrieve(pageId, 'title', {
+        start_cursor: 'cursor-1',
+        page_size: 50,
+      });
+
+      expect(mockClient.request).toHaveBeenCalledWith({
+        method: 'GET',
+        path: `/pages/${pageId}/properties/title`,
+        query: { start_cursor: 'cursor-1', page_size: '50' },
+      });
+    });
+
+    it('should omit a null start_cursor', async () => {
+      vi.mocked(mockClient.request).mockResolvedValue({
+        object: 'property_item',
+        id: 'title',
+        type: 'number',
+        number: 1,
+      });
+
+      await pagesAPI.properties.retrieve(pageId, 'title', { start_cursor: null });
+
+      expect(mockClient.request).toHaveBeenCalledWith({
+        method: 'GET',
+        path: `/pages/${pageId}/properties/title`,
+        query: undefined,
+      });
+    });
+
+    it('should accept page_size 100 and reject 0 and 101', async () => {
+      vi.mocked(mockClient.request).mockResolvedValue({
+        object: 'property_item',
+        id: 'title',
+        type: 'number',
+        number: 1,
+      });
+
+      await pagesAPI.properties.retrieve(pageId, 'title', { page_size: 100 });
+      await expect(pagesAPI.properties.retrieve(pageId, 'title', { page_size: 0 })).rejects.toThrow(
+        NotionValidationError,
+      );
+      await expect(
+        pagesAPI.properties.retrieve(pageId, 'title', { page_size: 101 }),
+      ).rejects.toThrow(NotionValidationError);
     });
   });
 });

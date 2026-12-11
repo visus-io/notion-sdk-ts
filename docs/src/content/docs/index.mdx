@@ -76,8 +76,8 @@ await notion.pages.create({
   },
 });
 
-// Query a database with filters
-const results = await notion.databases.query('database-id', {
+// Query a data source with filters
+const results = await notion.dataSources.query('data-source-id', {
   filter: filter.and(
     filter.status('Status').equals('In Progress'),
     filter.select('Priority').equals('High'),

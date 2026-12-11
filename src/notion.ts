@@ -8,6 +8,7 @@ import {
   DatabasesAPI,
   DataSourcesAPI,
   FileUploadsAPI,
+  OAuthAPI,
   PagesAPI,
   SearchAPI,
   SessionsAPI,
@@ -37,7 +38,6 @@ import {
  * const children = await notion.blocks.children.list('block-id');
  *
  * const database = await notion.databases.retrieve('database-id');
- * const pages = await notion.databases.query('database-id', { filter: {...} });
  *
  * const dataSource = await notion.dataSources.retrieve('data-source-id');
  * const pages = await notion.dataSources.query('data-source-id', { filter: {...} });
@@ -100,6 +100,9 @@ export class Notion {
   /** FileUploads API for uploading files to Notion */
   public readonly fileUploads: FileUploadsAPI;
 
+  /** Create, refresh, and rotate OAuth tokens */
+  public readonly oauth: OAuthAPI;
+
   /** Pages API for working with Notion pages */
   public readonly pages: PagesAPI;
 
@@ -118,7 +121,7 @@ export class Notion {
   /** Views API for working with Notion database/data source views */
   public readonly views: ViewsAPI;
 
-  constructor(options: NotionClientOptions) {
+  constructor(options: NotionClientOptions = {}) {
     this.client = new NotionClient(options);
     this.agents = new AgentsAPI(this.client);
     this.asyncTasks = new AsyncTasksAPI(this.client);
@@ -128,6 +131,7 @@ export class Notion {
     this.databases = new DatabasesAPI(this.client);
     this.dataSources = new DataSourcesAPI(this.client);
     this.fileUploads = new FileUploadsAPI(this.client);
+    this.oauth = new OAuthAPI(this.client);
     this.pages = new PagesAPI(this.client);
     this.search = new SearchAPI(this.client);
     this.sessions = new SessionsAPI(this.client);

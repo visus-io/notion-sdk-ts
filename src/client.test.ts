@@ -84,11 +84,11 @@ const successBody = { object: 'page', id: 'page-id' };
 
 describe('NotionClient', () => {
   describe('NOTION_VERSION constant', () => {
-    it('should equal 2026-03-11', () => {
-      expect(NOTION_VERSION).toBe('2026-03-11');
+    it('should equal 2026-12-01', () => {
+      expect(NOTION_VERSION).toBe('2026-12-01');
     });
 
-    it('should send Notion-Version: 2026-03-11 header on every request', async () => {
+    it('should send Notion-Version: 2026-12-01 header on every request', async () => {
       const fetchMock = vi
         .fn()
         .mockResolvedValue(mockResponse(200, { object: 'page', id: 'page-id' }));
@@ -99,6 +99,68 @@ describe('NotionClient', () => {
       const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
       expect((init.headers as Record<string, string>)['Notion-Version']).toBe(NOTION_VERSION);
     });
+  });
+
+  describe('Authorization header', () => {
+    const okBody = { object: 'page', id: 'page-id' };
+
+    async function sentHeaders(
+      clientAuth: string | undefined,
+      authorization?: string | null,
+    ): Promise<Record<string, string>> {
+      const fetchMock = vi.fn().mockResolvedValue(mockResponse(200, okBody));
+      const client = new NotionClient({ auth: clientAuth, fetch: fetchMock });
+      await client.request({
+        method: 'POST',
+        path: '/oauth/token',
+        ...(authorization === undefined ? {} : { authorization }),
+      });
+      const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      return init.headers as Record<string, string>;
+    }
+
+    it('should send the integration token as a Bearer token by default', async () => {
+      expect((await sentHeaders('test-token')).Authorization).toBe('Bearer test-token');
+    });
+
+    it('should replace the Authorization header when the request sets authorization', async () => {
+      const headers = await sentHeaders('test-token', 'Basic abc');
+      expect(headers.Authorization).toBe('Basic abc');
+      expect(headers['Notion-Version']).toBe(NOTION_VERSION);
+    });
+
+    it('should omit the Authorization header when the request sets authorization to null', async () => {
+      const headers = await sentHeaders('test-token', null);
+      expect(headers).not.toHaveProperty('Authorization');
+      expect(headers['Content-Type']).toBe('application/json');
+    });
+
+    it('should send a replacement Authorization header when the client has no auth', async () => {
+      expect((await sentHeaders(undefined, 'Basic abc')).Authorization).toBe('Basic abc');
+      expect(await sentHeaders(undefined, null)).not.toHaveProperty('Authorization');
+    });
+
+    it.each([undefined, ''])(
+      'should throw NotionValidationError before the request when auth is %j',
+      async (clientAuth) => {
+        const fetchMock = vi.fn();
+        const client = new NotionClient({ auth: clientAuth, fetch: fetchMock });
+
+        await expect(client.request({ method: 'GET', path: '/users/me' })).rejects.toThrow(
+          NotionValidationError,
+        );
+        await expect(
+          client.requestMultipart('/ai/skills/id/upload', new FormData()),
+        ).rejects.toThrow(NotionValidationError);
+        await expect(
+          client.sendFileUpload('https://api.notion.com/v1/file_uploads/id/send', new FormData()),
+        ).rejects.toThrow(NotionValidationError);
+        await expect(client.stream({ method: 'GET', path: '/events' }).next()).rejects.toThrow(
+          NotionValidationError,
+        );
+        expect(fetchMock).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('Retry-After header parsing', () => {
@@ -1182,9 +1244,9 @@ describe('NotionClient', () => {
     it("should rethrow the caller's abort reason, not a timeout error", async () => {
       const controller = new AbortController();
       const reason = new Error('stopped by caller');
-      const fetchMock = vi.fn((_url: string, init: RequestInit) => {
+      const fetchMock = vi.fn((_url: unknown, init?: RequestInit) => {
         controller.abort(reason);
-        return Promise.reject(init.signal?.reason ?? new DOMException('Aborted', 'AbortError'));
+        return Promise.reject(init?.signal?.reason ?? new DOMException('Aborted', 'AbortError'));
       });
       const client = new NotionClient({ auth: 'test-token', fetch: fetchMock });
 

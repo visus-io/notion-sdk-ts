@@ -33,7 +33,7 @@ describe('AgentsAPI integration', () => {
       let body: unknown;
       server.use(
         http.post(`${AGENTS_URL}/query`, async ({ request }) => {
-          expect(request.headers.get('Notion-Version')).toBe('2026-03-11');
+          expect(request.headers.get('Notion-Version')).toBe('2026-12-01');
           body = await request.json();
           return HttpResponse.json({
             object: 'list',

@@ -152,13 +152,9 @@ block.template('Template with content', {
 });
 ```
 
-> **Notion manages meeting notes blocks on the server. Client code cannot build them.** Notion's
-> AI meeting notes feature sets a `meeting_notes` block's title, status, and child block IDs:
-> summary, notes, and transcript. A client cannot build this structure by hand.
-> `block.meetingNotes()` is the renamed successor to the old `block.transcription()`. See the
-> [Migration Guide](/migration-guide/) for details. The SDK keeps this method only to avoid a
-> sudden removal from the helper surface. `block.meetingNotes()` is now `@deprecated`. Do not use
-> it in new code. To read meeting notes, use [`blocks.meetingNotes.query()`](/api/) or
+> **Notion manages meeting notes blocks on the server.** No block helper builds a
+> `meeting_notes` block. To create a meeting note, call [`blocks.meetingNotes.create()`](/api/).
+> To read meeting notes, use [`blocks.meetingNotes.query()`](/api/) or
 > [`pages.getMarkdown({ include_transcript: true })`](/api/).
 
 ### Code & Math
@@ -349,7 +345,11 @@ prop.relation(['page-id']); // Single relation
 // People
 prop.people(['user-id-1', 'user-id-2']);
 prop.people(['user-id']); // Single person
+prop.people(['user-id', { group: 'group-id' }]); // A user and a permission group
 ```
+
+A `people` or `files` property can allow only one entry. Notion returns a `400 validation_error`
+when you send more than one entry to such a property.
 
 ### Files
 
@@ -413,14 +413,17 @@ import { filter } from '@visus-io/notion-sdk-ts';
 
 // Status
 filter.status('Status').equals('Active');
+filter.status('Status').equals(['Active', 'Blocked']); // Match one of the options
 filter.status('Status').doesNotEqual('Archived');
+filter.status('Status').groupEquals('Complete'); // Match a status group
+filter.status('Status').groupDoesNotEqual(['To-do', 'In progress']);
 
 // Select
 filter.select('Priority').equals('High');
-filter.select('Priority').doesNotEqual('Low');
+filter.select('Priority').doesNotEqual(['Low', 'Medium']);
 
 // Multi-select
-filter.multiSelect('Tags').contains('urgent');
+filter.multiSelect('Tags').contains(['urgent', 'blocked']); // Match one of the tags
 filter.multiSelect('Tags').doesNotContain('archived');
 
 // Number
@@ -487,6 +490,14 @@ filter.files('Attachments').isEmpty();
 filter.files('Attachments').isNotEmpty();
 ```
 
+The `select`, `multiSelect`, and `status` operators that compare option names accept a name or
+an array of names. An empty array throws a `NotionValidationError`. The type of operator sets how
+an array matches:
+
+- `equals`, `contains`, and `groupEquals` match a value that equals one of the names.
+- `doesNotEqual`, `doesNotContain`, and `groupDoesNotEqual` match a value that equals none of the
+  names.
+
 ### Timestamp Filters
 
 Timestamp filters do not require a property name.
@@ -547,7 +558,7 @@ const sorts = [
 const timestampSorts = [sort.createdTime().descending(), sort.lastEditedTime().ascending()];
 
 // Use in database query
-await notion.databases.query('database-id', {
+await notion.dataSources.query('data-source-id', {
   sorts: [
     sort.property('Status').ascending(),
     sort.property('Priority').descending(),

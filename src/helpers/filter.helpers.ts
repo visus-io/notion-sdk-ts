@@ -4,24 +4,21 @@ import { NotionValidationError } from '../validation';
 // Filter value types
 // ---------------------------------------------------------------------------
 
-/** A complete filter condition ready to pass to `databases.query()`. */
+/** A complete filter condition ready to pass to `dataSources.query()`. */
 type FilterCondition = Record<string, unknown>;
 
 /**
- * Assert that a select-like filter value is a single string. Notion rejects an
- * array for the `equals`, `does_not_equal`, `contains`, and `does_not_contain`
- * operators on `select`, `status`, and `multi_select` properties.
+ * Assert that an option filter value is a name, or an array with at least one name.
+ * The `select`, `multi_select`, and `status` operators that compare option names
+ * accept an array. A positive operator (`equals`, `contains`, `group_equals`) matches when the
+ * value equals one of the names. A negative operator (`does_not_equal`, `does_not_contain`,
+ * `group_does_not_equal`) matches when the value equals none of the names.
  *
- * The parameter type still accepts `string[]` for backward compatibility. An
- * array now fails fast with a clear error instead of a generic API 400.
- *
- * @throws {NotionValidationError} If `value` is an array.
+ * @throws {NotionValidationError} If `value` is an empty array.
  */
-function assertScalarFilterValue(value: string | string[], label: string): asserts value is string {
-  if (Array.isArray(value)) {
-    throw new NotionValidationError(
-      `${label} accepts a single string, not an array. Compose an OR filter with filter.or(...) to match multiple values.`,
-    );
+function assertOptionFilterValue(value: string | string[], label: string): void {
+  if (Array.isArray(value) && value.length === 0) {
+    throw new NotionValidationError(`${label} requires at least one name.`);
   }
 }
 
@@ -151,13 +148,15 @@ class CheckboxFilter {
 class SelectFilter {
   constructor(private readonly property: string) {}
 
+  /** Match a page whose option is the name, or one of the names. */
   equals(value: string | string[]): FilterCondition {
-    assertScalarFilterValue(value, 'select().equals');
+    assertOptionFilterValue(value, 'select().equals');
     return { property: this.property, select: { equals: value } };
   }
 
+  /** Match a page whose option is not the name, or is none of the names. */
   doesNotEqual(value: string | string[]): FilterCondition {
-    assertScalarFilterValue(value, 'select().doesNotEqual');
+    assertOptionFilterValue(value, 'select().doesNotEqual');
     return { property: this.property, select: { does_not_equal: value } };
   }
 
@@ -174,13 +173,15 @@ class SelectFilter {
 class MultiSelectFilter {
   constructor(private readonly property: string) {}
 
+  /** Match a page whose options include the name, or one of the names. */
   contains(value: string | string[]): FilterCondition {
-    assertScalarFilterValue(value, 'multiSelect().contains');
+    assertOptionFilterValue(value, 'multiSelect().contains');
     return { property: this.property, multi_select: { contains: value } };
   }
 
+  /** Match a page whose options do not include the name, or include none of the names. */
   doesNotContain(value: string | string[]): FilterCondition {
-    assertScalarFilterValue(value, 'multiSelect().doesNotContain');
+    assertOptionFilterValue(value, 'multiSelect().doesNotContain');
     return { property: this.property, multi_select: { does_not_contain: value } };
   }
 
@@ -193,18 +194,38 @@ class MultiSelectFilter {
   }
 }
 
-/** Operators for status properties. */
+/**
+ * Operators for status properties.
+ *
+ * `equals` and `doesNotEqual` match status option names only. On API version `2026-12-01`,
+ * Notion returns a `400 validation_error` for a name that matches no option. Use
+ * `groupEquals` and `groupDoesNotEqual` to match a status group, such as `Complete`.
+ */
 class StatusFilter {
   constructor(private readonly property: string) {}
 
+  /** Match a page whose status is the option, or one of the options. */
   equals(value: string | string[]): FilterCondition {
-    assertScalarFilterValue(value, 'status().equals');
+    assertOptionFilterValue(value, 'status().equals');
     return { property: this.property, status: { equals: value } };
   }
 
+  /** Match a page whose status is not the option, or is none of the options. */
   doesNotEqual(value: string | string[]): FilterCondition {
-    assertScalarFilterValue(value, 'status().doesNotEqual');
+    assertOptionFilterValue(value, 'status().doesNotEqual');
     return { property: this.property, status: { does_not_equal: value } };
+  }
+
+  /** Match a page whose status is in the group, or in one of the groups. */
+  groupEquals(value: string | string[]): FilterCondition {
+    assertOptionFilterValue(value, 'status().groupEquals');
+    return { property: this.property, status: { group_equals: value } };
+  }
+
+  /** Match a page whose status is not in the group, or in none of the groups. */
+  groupDoesNotEqual(value: string | string[]): FilterCondition {
+    assertOptionFilterValue(value, 'status().groupDoesNotEqual');
+    return { property: this.property, status: { group_does_not_equal: value } };
   }
 
   isEmpty(): FilterCondition {
@@ -287,7 +308,10 @@ class DateFilter {
   }
 }
 
-/** Operators for people properties. */
+/**
+ * Operators for people properties. `contains` and `doesNotContain` accept a user ID or a
+ * permission group ID. A `created_by` or `last_edited_by` filter matches only users and bots.
+ */
 class PeopleFilter {
   constructor(private readonly property: string) {}
 
@@ -408,7 +432,7 @@ function or(...conditions: FilterCondition[]): FilterCondition {
  * ```ts
  * import { filter } from '@visus-io/notion-sdk-ts';
  *
- * notion.databases.query('db-id', {
+ * notion.dataSources.query('data-source-id', {
  *   filter: filter.and(
  *     filter.status('Status').equals('Active'),
  *     filter.number('Score').greaterThan(80),

@@ -25,7 +25,7 @@ describe('UsersAPI integration', () => {
     it('should retrieve a user over the network and send the fixed request headers', async () => {
       server.use(
         http.get(`${NOTION_TEST_BASE_URL}/v1/users/${userId}`, ({ request }) => {
-          expect(request.headers.get('Notion-Version')).toBe('2026-03-11');
+          expect(request.headers.get('Notion-Version')).toBe('2026-12-01');
           expect(request.headers.get('Authorization')).toBe(`Bearer ${NOTION_TEST_AUTH_TOKEN}`);
           return HttpResponse.json(buildUserResponse({ id: userId }));
         }),

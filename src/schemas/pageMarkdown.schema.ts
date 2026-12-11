@@ -16,14 +16,14 @@ import { asyncTaskSchema } from './asyncTask.schema';
 /**
  * Markdown syntax versions.
  *
- * - `v1`: enhanced markdown. Deprecated. The next Notion API version rejects it.
- * - `v2`: Notion-flavored Markdown. Notion recommends this version.
+ * - `v2`: Notion-flavored Markdown. This is the server default.
  *
- * On API version `2026-03-11`, the server default is `v1`.
+ * Notion API version `2026-12-01` rejects `v1` with a `400 validation_error`. The SDK does not
+ * accept `v1`.
  *
  * @category Pages
  */
-export const MARKDOWN_VERSIONS = ['v1', 'v2'] as const;
+export const MARKDOWN_VERSIONS = ['v2'] as const;
 
 /**
  * @category Pages

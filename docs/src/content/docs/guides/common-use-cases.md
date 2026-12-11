@@ -18,6 +18,8 @@ This guide shows practical examples and workflows for common Notion SDK tasks.
 - [Working with Views](#working-with-views)
 - [Managing Custom Emoji](#managing-custom-emoji)
 - [Managing Comments](#managing-comments)
+- [Managing Meeting Notes](#managing-meeting-notes)
+- [Reading Long Property Values](#reading-long-property-values)
 - [Batch Operations](#batch-operations)
 - [Pagination Patterns](#pagination-patterns)
 - [Syncing Data Between Systems](#syncing-data-between-systems)
@@ -69,7 +71,7 @@ for (const task of tasks) {
 }
 
 // Step 4: Query tasks sorted by due date
-const upcomingTasks = await notion.databases.query(database.id, {
+const upcomingTasks = await notion.dataSources.query(dataSourceId, {
   sorts: [sort.property('Due').ascending()],
 });
 
@@ -161,7 +163,7 @@ for (const task of tasks) {
 }
 
 // Step 4: Query high-priority tasks
-const highPriorityTasks = await notion.databases.query(database.id, {
+const highPriorityTasks = await notion.dataSources.query(dataSourceId, {
   filter: filter.and(
     filter.select('Priority').equals('High'),
     filter.status('Status').doesNotEqual('Done'),
@@ -308,10 +310,10 @@ These examples show advanced database filtering and sorting.
 import { Notion, filter, sort, paginate } from '@visus-io/notion-sdk-ts';
 
 const notion = new Notion({ auth: process.env.NOTION_TOKEN });
-const databaseId = 'your-database-id';
+const dataSourceId = 'your-data-source-id';
 
 // Example 1: Filter by multiple conditions
-const activeHighPriorityTasks = await notion.databases.query(databaseId, {
+const activeHighPriorityTasks = await notion.dataSources.query(dataSourceId, {
   filter: filter.and(
     filter.status('Status').equals('In Progress'),
     filter.select('Priority').equals('High'),
@@ -321,7 +323,7 @@ const activeHighPriorityTasks = await notion.databases.query(databaseId, {
 });
 
 // Example 2: Complex OR conditions
-const urgentOrOverdueTasks = await notion.databases.query(databaseId, {
+const urgentOrOverdueTasks = await notion.dataSources.query(dataSourceId, {
   filter: filter.or(
     filter.select('Priority').equals('High'),
     filter.date('Due Date').before('2025-03-01'),
@@ -330,7 +332,7 @@ const urgentOrOverdueTasks = await notion.databases.query(databaseId, {
 });
 
 // Example 3: Nested conditions
-const complexFilter = await notion.databases.query(databaseId, {
+const complexFilter = await notion.dataSources.query(dataSourceId, {
   filter: filter.and(
     filter.status('Status').doesNotEqual('Done'),
     filter.or(filter.select('Priority').equals('High'), filter.date('Due Date').nextWeek()),
@@ -338,12 +340,12 @@ const complexFilter = await notion.databases.query(databaseId, {
 });
 
 // Example 4: Text search
-const tasksWithKeyword = await notion.databases.query(databaseId, {
+const tasksWithKeyword = await notion.dataSources.query(dataSourceId, {
   filter: filter.text('Description').contains('urgent'),
 });
 
 // Example 5: People and relation filters
-const myAssignedTasks = await notion.databases.query(databaseId, {
+const myAssignedTasks = await notion.dataSources.query(dataSourceId, {
   filter: filter.and(
     filter.people('Assignee').contains('user-id'),
     filter.relation('Project').contains('project-page-id'),
@@ -351,19 +353,19 @@ const myAssignedTasks = await notion.databases.query(databaseId, {
 });
 
 // Example 6: Empty and non-empty checks
-const tasksWithoutDueDate = await notion.databases.query(databaseId, {
+const tasksWithoutDueDate = await notion.dataSources.query(dataSourceId, {
   filter: filter.date('Due Date').isEmpty(),
 });
 
 // Example 7: Timestamp filters
-const recentlyEdited = await notion.databases.query(databaseId, {
+const recentlyEdited = await notion.dataSources.query(dataSourceId, {
   filter: filter.lastEditedTime().pastWeek(),
   sorts: [sort.lastEditedTime().descending()],
 });
 
 // Example 8: Get all results with pagination
 const allTasks = await paginate((cursor) =>
-  notion.databases.query(databaseId, {
+  notion.dataSources.query(dataSourceId, {
     start_cursor: cursor,
     page_size: 100,
     filter: filter.status('Status').equals('In Progress'),
@@ -371,6 +373,13 @@ const allTasks = await paginate((cursor) =>
 );
 
 console.log(`Total tasks: ${allTasks.length}`);
+
+// Example 9: Status groups and the properties to return
+// Each result holds only the title property, unless you pass `filter_properties`.
+const openTasks = await notion.dataSources.query(dataSourceId, {
+  filter: filter.status('Status').groupDoesNotEqual('Complete'),
+  filter_properties: ['title', 'Status', 'Due Date'],
+});
 ```
 
 ---
@@ -571,7 +580,6 @@ if (content.truncated) {
 // Notion applies each edit that matches. It reports each edit that does not match in
 // `warnings`. The request fails only when no edit that changes content matches.
 const edit = await notion.pages.updateMarkdown(page.id, {
-  markdown_version: 'v2', // Notion-flavored Markdown. `v1` is deprecated.
   type: 'update_content',
   content_updates: [
     {
@@ -596,14 +604,22 @@ await notion.pages.update(page.id, {
   notifications: { mode: 'silent' },
 });
 
-// Example 5: Replace the entire page body
+// Example 5: Insert content after a heading. The anchor must match exactly one place, at the
+// start of a block, and include the markdown syntax.
+await notion.pages.updateMarkdown(page.id, {
+  type: 'insert_content',
+  content: '- Publish the changelog',
+  position: { type: 'after_content', anchor: '## Action items' },
+});
+
+// Example 6: Replace the entire page body
 await notion.pages.updateMarkdown(page.id, {
   type: 'replace_content',
   new_str: '# Rewritten\n\nThis page was replaced in one call.',
   allow_deleting_content: true,
 });
 
-// Example 6: Large writes can process asynchronously. Discriminate the response
+// Example 7: Large writes can process asynchronously. Discriminate the response
 // by `object`, then poll the async task through `notion.asyncTasks`.
 const largeMarkdown = readFileSync('./release-notes.md', 'utf8');
 const result = await notion.pages.updateMarkdown(page.id, {
@@ -789,6 +805,80 @@ await notion.comments.create({
 
 ---
 
+## Managing Meeting Notes
+
+Create a full-page meeting note, or get the meeting note of a calendar event. Link a meeting note
+to a calendar event.
+
+These endpoints accept only a personal access token or a Worker token. Notion returns `403` for a
+connection token. A Worker must send `parent` and cannot send `calendar_event`, so example 2 needs
+a personal access token.
+
+```typescript
+import { Notion } from '@visus-io/notion-sdk-ts';
+
+// A personal access token. A connection token gets `403`.
+const notion = new Notion({ auth: process.env.NOTION_PERSONAL_ACCESS_TOKEN });
+
+// Example 1: Create a meeting note under a page
+const { meeting_note } = await notion.blocks.meetingNotes.create({
+  parent: { type: 'page_id', page_id: 'parent-page-id' },
+  title: 'Weekly sync',
+  markdown: '## Agenda\n\n- Roadmap',
+});
+
+// Example 2: Get the meeting note of a calendar event. Notion creates it when it does not exist.
+// You cannot combine `calendar_event` with `parent`, `title`, `markdown`, or `markdown_version`.
+const calendarEvent = {
+  calendar: { account_id: 'account-id', calendar_id: 'calendar-id' },
+  event_id: 'event-id',
+};
+const result = await notion.blocks.meetingNotes.create({ calendar_event: calendarEvent });
+console.log(result.created ? 'Created a meeting note' : 'Found the meeting note');
+
+// Example 3: Link a meeting note to a calendar event. Without `allow_other_meeting_notes`,
+// Notion returns `409` when other meeting notes use the event.
+const linked = await notion.blocks.meetingNotes.update(meeting_note.id, {
+  calendar_event: calendarEvent,
+  allow_other_meeting_notes: true,
+});
+console.log(`Other meeting notes: ${linked.other_meeting_note_ids.length}`);
+```
+
+---
+
+## Reading Long Property Values
+
+A page object holds at most 25 entries for a relation, rollup, rich text, title, or people
+property. Call `pages.properties.retrieve()` to read all of the entries. A `people` entry can be a
+user or a permission group.
+
+```typescript
+import { Notion } from '@visus-io/notion-sdk-ts';
+
+const notion = new Notion({ auth: process.env.NOTION_TOKEN });
+
+let cursor: string | undefined;
+do {
+  const response = await notion.pages.properties.retrieve('page-id', 'property-id', {
+    start_cursor: cursor,
+  });
+  if (response.object !== 'list') break;
+
+  for (const item of response.results) {
+    if (item.people?.object === 'group') {
+      console.log(`Group: ${item.people.name ?? item.people.id}`);
+    } else if (item.people) {
+      console.log(`User: ${item.people.id}`);
+    }
+  }
+
+  cursor = response.next_cursor ?? undefined;
+} while (cursor);
+```
+
+---
+
 ## Batch Operations
 
 These examples process multiple pages or blocks.
@@ -798,10 +888,13 @@ import { Notion, paginate, paginateIterator, prop } from '@visus-io/notion-sdk-t
 
 const notion = new Notion({ auth: process.env.NOTION_TOKEN });
 
-// Example 1: Batch update pages in a database
-const databaseId = 'your-database-id';
+// Get the data source of the database
+const database = await notion.databases.retrieve('your-database-id');
+const dataSourceId = database.dataSources[0].id;
+
+// Example 1: Batch update pages in a data source
 const pages = await paginate((cursor) =>
-  notion.databases.query(databaseId, { start_cursor: cursor }),
+  notion.dataSources.query(dataSourceId, { start_cursor: cursor }),
 );
 
 console.log(`Updating ${pages.length} pages...`);
@@ -821,7 +914,7 @@ console.log('Processing pages one at a time...');
 let count = 0;
 
 for await (const page of paginateIterator((cursor) =>
-  notion.databases.query(databaseId, { start_cursor: cursor }),
+  notion.dataSources.query(dataSourceId, { start_cursor: cursor }),
 )) {
   // Process each page without loading all into memory
   console.log(`Processing: ${page.getTitle()}`);
@@ -837,9 +930,6 @@ const newTasks = [
   { name: 'Task 3', priority: 'Low' },
 ];
 
-const database = await notion.databases.retrieve(databaseId);
-const dataSourceId = database.dataSources[0].id;
-
 for (const task of newTasks) {
   await notion.pages.create({
     parent: { data_source_id: dataSourceId, database_id: database.id },
@@ -852,7 +942,7 @@ for (const task of newTasks) {
 
 // Example 4: Batch trash completed tasks
 const completedTasks = await paginate((cursor) =>
-  notion.databases.query(databaseId, {
+  notion.dataSources.query(dataSourceId, {
     filter: { property: 'Status', status: { equals: 'Done' } },
     start_cursor: cursor,
   }),
@@ -892,7 +982,7 @@ for await (const block of paginateIterator((cursor) =>
 
 // Pattern 3: Get results with metadata
 const { items, pageCount, totalCount } = await paginateWithMetadata((cursor) =>
-  notion.databases.query('database-id', { start_cursor: cursor }),
+  notion.dataSources.query('data-source-id', { start_cursor: cursor }),
 );
 console.log(`Fetched ${totalCount} pages across ${pageCount} API calls`);
 
@@ -901,7 +991,7 @@ let cursor: string | null = undefined;
 let allResults = [];
 
 do {
-  const response = await notion.databases.query('database-id', {
+  const response = await notion.dataSources.query('data-source-id', {
     start_cursor: cursor,
     page_size: 50, // Custom page size
   });
@@ -957,8 +1047,11 @@ async function syncTasksToNotion(databaseId: string) {
   // Fetch external tasks
   const externalTasks = await fetchExternalTasks();
 
-  // Get existing tasks in Notion
-  const notionPages = await notion.databases.query(databaseId);
+  // Get existing tasks in Notion. Each result holds only the title property, unless you
+  // name the other properties in `filter_properties`.
+  const notionPages = await notion.dataSources.query(dataSourceId, {
+    filter_properties: ['External ID'],
+  });
   const existingTaskIds = notionPages.results.map((page) => {
     const idProp = page.properties['External ID'];
     return idProp?.type === 'rich_text' ? idProp.rich_text[0]?.plain_text : null;

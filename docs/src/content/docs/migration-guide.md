@@ -3,6 +3,172 @@ title: Migration Guide
 description: Upgrade between Notion API versions supported by the SDK.
 ---
 
+## Migration Guide: API Version 2026-12-01 (SDK 4.0)
+
+**SDK 4.0 uses Notion API version `2026-12-01`.** The previous version was `2026-03-11`. Notion
+changed 7 behaviors in this version. SDK 4.0 also removes the deprecated SDK methods and options.
+
+Reference: [Notion Upgrade Guide: 2026-12-01](https://developers.notion.com/guides/get-started/upgrade-guide-2026-12-01)
+
+### What Changed in the Notion API
+
+#### 1. Search and query results hold only the title property
+
+`search.query()` and `dataSources.query()` return only the title property in each page result.
+Name the other properties in `filter_properties`. `pages.retrieve()` still returns all properties.
+
+```typescript
+// OLD (2026-03-11): each result held all properties
+const results = await notion.dataSources.query('data-source-id');
+
+// NEW (2026-12-01): name each property to return
+const results = await notion.dataSources.query('data-source-id', {
+  filter_properties: ['title', 'Status', 'Due Date'],
+});
+```
+
+`dataSources.query()` returns a `400 validation_error` for a name that is not in the schema.
+`search.query()` skips the name.
+
+#### 2. Status filters match option names only
+
+`status().equals()` and `status().doesNotEqual()` match option names only. A name that matches no
+option returns a `400 validation_error`. To match a status group, use the new operators:
+
+```typescript
+// OLD (2026-03-11): 'Complete' fell back to the status group
+filter.status('Status').equals('Complete');
+
+// NEW (2026-12-01)
+filter.status('Status').groupEquals('Complete');
+filter.status('Status').groupDoesNotEqual(['To-do', 'In progress']);
+```
+
+#### 3. Markdown `v2` only
+
+The markdown endpoints use `v2` (Notion-flavored Markdown) by default. Notion rejects `v1`. The
+`MARKDOWN_VERSIONS` constant now holds only `'v2'`.
+
+#### 4. `replace_content_range` removed
+
+`pages.updateMarkdown()` no longer accepts `type: 'replace_content_range'`. Use `update_content`:
+
+```typescript
+await notion.pages.updateMarkdown('page-id', {
+  type: 'update_content',
+  content_updates: [{ old_str: 'Old text', new_str: 'New text' }],
+});
+```
+
+#### 5. `insert_content.after` replaced by an anchored `position`
+
+The SDK removed `insert_content.after`. Use a `position` of type `after_content` or
+`before_content` with an `anchor`. The anchor must match exactly one place, at the start of a
+block, and include the markdown syntax.
+
+```typescript
+// OLD (2026-03-11)
+await notion.pages.updateMarkdown('page-id', {
+  type: 'insert_content',
+  content: '- Follow up',
+  after: '## Action items...',
+});
+
+// NEW (2026-12-01)
+await notion.pages.updateMarkdown('page-id', {
+  type: 'insert_content',
+  content: '- Follow up',
+  position: { type: 'after_content', anchor: '## Action items' },
+});
+```
+
+#### 6. A person's name can be `null`
+
+`User.name` is `null` for a person without a name. On `2026-03-11`, the name held the email or
+`Anonymous`. Use `getEmail()` as a fallback:
+
+```typescript
+const label = user.name ?? user.getEmail() ?? user.id;
+```
+
+#### 7. One-entry `files` and `people` properties
+
+Notion returns a `400 validation_error` when a `files` or `people` property allows one entry and
+the value has more than one. On `2026-03-11`, Notion kept the first entry.
+
+### What Changed in the SDK
+
+#### Removed methods and options
+
+| Removed                                         | Replacement                                          |
+| ----------------------------------------------- | ---------------------------------------------------- |
+| `databases.query()`                             | `dataSources.query()`                                |
+| `databases.retrieve(id, { filter_properties })` | `databases.retrieve(id)`. Notion ignored the option. |
+| `pages.archive()`, `databases.archive()`        | `pages.trash()`, `databases.trash()`                 |
+| `dataSources.archive()`                         | `dataSources.trash()`                                |
+| `dataSources.restore()`                         | `dataSources.untrash()`                              |
+| `QueryDataSourceOptions.in_trash`               | `QueryDataSourceOptions.is_archived`                 |
+| `block.meetingNotes()`                          | `blocks.meetingNotes.create()`                       |
+| `markdown_version: 'v1'`                        | `markdown_version: 'v2'`, or omit it                 |
+| `type: 'replace_content_range'`                 | `type: 'update_content'`                             |
+| `insert_content.after`                          | `insert_content.position` with an `anchor`           |
+
+`databases.query()` used `POST /v1/databases/{id}/query`. Notion deprecated this endpoint in API
+version `2025-09-03`. Get the data source ID from the database, then query the data source:
+
+```typescript
+// OLD
+const results = await notion.databases.query('database-id', { filter });
+
+// NEW
+const database = await notion.databases.retrieve('database-id');
+const results = await notion.dataSources.query(database.dataSources[0].id, { filter });
+```
+
+#### Type changes
+
+- `User.name` returns `string | null | undefined`.
+- A `people` property value holds `NotionPeopleEntry` items: a user or a permission group
+  (`object: 'group'`). Check `object` before you read user-only fields.
+- The `meeting_notes` block schema makes `title` and `children` optional. It adds `is_full_page`,
+  a typed `calendar_event` with `event_id`, and a typed `recording`.
+- `NotionClientOptions.auth` is optional. Omit it only to call `oauth.token()`. Without a token,
+  each other method throws `NotionValidationError` before the request. An empty string counts as
+  no token.
+
+#### New features
+
+- `blocks.meetingNotes.create()` and `blocks.meetingNotes.update()`: create a meeting note and
+  link it to a calendar event. Use a personal access token or a Worker token. Notion returns `403`
+  for a connection token.
+- `pages.properties.retrieve()`: read all entries of a relation, rollup, rich text, title, or
+  people property.
+- `oauth.token()`: create, refresh, and rotate tokens. See
+  [Configuration](/guides/configuration/#oauth-tokens).
+- `prop.people()` accepts `{ group: id }` for a permission group.
+- Table blocks expose `merged_cells`.
+- The `select`, `multiSelect`, and `status` filter operators that compare option names accept an
+  array of names. In SDK 3.x, an array threw a `NotionValidationError`. An empty array still
+  throws.
+
+### Migration Checklist (2026-03-11 → 2026-12-01)
+
+- [ ] Add `filter_properties` to each `search.query()` and `dataSources.query()` call that reads
+      properties other than the title.
+- [ ] Replace `status().equals()` calls that match a group with `status().groupEquals()`.
+- [ ] Remove `markdown_version: 'v1'`.
+- [ ] Replace `replace_content_range` updates with `update_content`.
+- [ ] Replace `insert_content.after` with an anchored `position`.
+- [ ] Handle a `null` value in `User.name`.
+- [ ] Send one entry to a `files` or `people` property that allows one entry.
+- [ ] Replace `databases.query()` with `dataSources.query()`.
+- [ ] Replace `archive()` with `trash()`, and `dataSources.restore()` with `dataSources.untrash()`.
+- [ ] Replace `in_trash` in `dataSources.query()` options with `is_archived`.
+- [ ] Remove calls to `block.meetingNotes()`.
+- [ ] Check `object === 'group'` before you read user fields from a `people` property value.
+
+---
+
 ## Migration Guide: API Version 2026-03-11
 
 **The SDK now uses Notion API version `2026-03-11`.** The previous version was `2025-09-03`. This
@@ -91,9 +257,8 @@ import { block } from '@visus-io/notion-sdk-ts';
 block.transcription({/* ... */});
 // → { type: 'transcription', transcription: { ... } }
 
-// NEW (2026-03-11)
-block.meetingNotes({/* ... */});
-// → { type: 'meeting_notes', meeting_notes: { ... } }
+// NEW (2026-03-11): no helper. SDK 4.0 removed block.meetingNotes().
+// Create a meeting note with notion.blocks.meetingNotes.create().
 ```
 
 If your code checks `block.type` on block objects from the API, update the string literal:
@@ -106,13 +271,9 @@ if (block.type === 'transcription') { ... }
 if (block.type === 'meeting_notes') { ... }
 ```
 
-> **`block.meetingNotes()` is now `@deprecated`.** Notion manages meeting notes blocks on the
-> server. Notion sets their title, status, and child block IDs: summary, notes, and transcript. A
-> client cannot build this structure by hand. The `rich_text`-based output of
-> `block.meetingNotes()` no longer matches the real `meeting_notes` block shape. The SDK keeps
-> this method only to avoid a sudden removal from the helper surface. To read meeting notes, use
-> [`blocks.meetingNotes.query()`](/api/) or [`pages.getMarkdown({ include_transcript: true })`](/api/).
-> Do not build meeting notes blocks in client code.
+> **SDK 4.0 removed `block.meetingNotes()`.** Notion manages meeting notes blocks on the server.
+> To read meeting notes, use [`blocks.meetingNotes.query()`](/api/) or
+> [`pages.getMarkdown({ include_transcript: true })`](/api/).
 
 #### 4. `notionVersion` option removed, `NOTION_VERSION` constant added
 
@@ -138,7 +299,8 @@ const notion = new Notion({ auth: process.env.NOTION_TOKEN }); // version is fix
 #### 5. `archive`/`restore` → `trash`/`untrash` convenience methods
 
 The SDK renames the trash convenience methods on `pages`, `databases`, and `dataSources`. In
-every module, `archive()` is now a deprecated wrapper around `trash()`. The "restore" side
+SDK 3.x, `archive()` was a deprecated wrapper around `trash()`. SDK 4.0 removed the deprecated
+methods. The "restore" side
 differs by module. Check the list below for your module:
 
 - **`pages`**:
@@ -156,7 +318,7 @@ differs by module. Check the list below for your module:
   - `restore()`: deprecated. It wraps `untrash()`.
 
 ```typescript
-// OLD (still works, but deprecated)
+// OLD (removed in SDK 4.0)
 await notion.pages.archive('page-id');
 await notion.dataSources.archive('data-source-id');
 await notion.dataSources.restore('data-source-id');
@@ -175,13 +337,10 @@ await notion.dataSources.untrash('data-source-id');
       `{ in_trash: true }` or `{ in_trash: false }`.
 - [ ] Replace `after: 'id'` in `blocks.children.append()` with
       `position: { type: 'after_block', after_block: { id: 'id' } }`.
-- [ ] Replace `block.transcription(...)` helper calls with `block.meetingNotes(...)`.
+- [ ] Remove `block.transcription(...)` helper calls. Notion builds meeting notes on the server.
 - [ ] Replace `if (block.type === 'transcription')` checks with `'meeting_notes'`.
 - [ ] Remove `notionVersion` from `NotionClientOptions` if your code has it. If you need to read
       the API version, use the `NOTION_VERSION` constant instead.
-- [ ] Stop using `block.meetingNotes()` to build meeting notes content in client code. Read
-      meeting notes with `blocks.meetingNotes.query()` or
-      `pages.getMarkdown({ include_transcript: true })` instead.
 - [ ] Replace `.archive()` and `.restore()` calls on `pages`, `databases`, and `dataSources` with
       `.trash()` and `.untrash()`. Note: `.restore()` keeps the same name on `pages` and
       `databases`.
@@ -397,7 +556,8 @@ Use this checklist to migrate your code:
   - [ ] Update result handling for `DataSource` objects
 
 - [ ] **Database Queries**
-  - [ ] No change needed. `databases.query()` still works the same way.
+  - [ ] Replace `databases.query()` with `dataSources.query()`. SDK 4.0 removed
+        `databases.query()`.
 
 ## Reverting to Old Version
 

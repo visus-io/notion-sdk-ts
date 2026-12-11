@@ -173,7 +173,7 @@ try {
 
 ```typescript
 try {
-  await notion.databases.query('database-id');
+  await notion.dataSources.query('data-source-id');
 } catch (error) {
   if (error instanceof NotionAPIError) {
     switch (error.code) {
@@ -256,7 +256,7 @@ const notion = new Notion({
 });
 
 try {
-  await notion.databases.query('large-database-id');
+  await notion.dataSources.query('large-data-source-id');
 } catch (error) {
   if (error instanceof NotionRequestTimeoutError) {
     console.error('Request timed out:', error.message);

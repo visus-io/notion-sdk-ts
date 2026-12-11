@@ -14,7 +14,7 @@ import { NotionValidationError } from './validation';
  *
  * @category Client & Core
  */
-export const NOTION_VERSION = '2026-03-11' as const;
+export const NOTION_VERSION = '2026-12-01' as const;
 
 /** Upper bound for a single retry wait, in milliseconds. */
 const MAX_RETRY_DELAY_MS = 60_000;
@@ -25,8 +25,12 @@ const MAX_RETRY_DELAY_MS = 60_000;
  * @category Client & Core
  */
 export interface NotionClientOptions {
-  /** Notion integration token (Bearer token) */
-  auth: string;
+  /**
+   * Notion integration token (Bearer token). Omit it only to call `oauth.token()` before you
+   * have a token. Without it, each other request throws `NotionValidationError` before the
+   * client sends it. An empty string counts as no token.
+   */
+  auth?: string;
 
   /** Base URL for API requests (default: https://api.notion.com) */
   baseUrl?: string;
@@ -68,12 +72,19 @@ export interface RequestOptions {
    * the request.
    */
   retryOnServerError?: boolean;
+
+  /**
+   * Replace the `Authorization` header for this request. A string replaces the integration
+   * token, for example a `Basic` credential. `null` sends no `Authorization` header. Omit it to
+   * send the integration token.
+   */
+  authorization?: string | null;
 }
 
 /**
  * Request options for a streaming API call.
  */
-export interface StreamRequestOptions extends RequestOptions {
+export interface StreamRequestOptions extends Omit<RequestOptions, 'authorization'> {
   /** Abort the request and the stream. */
   signal?: AbortSignal;
 
@@ -139,7 +150,7 @@ export class NotionClient {
     this.maxRetries = options.maxRetries ?? 3;
     this.retryOnRateLimit = options.retryOnRateLimit ?? true;
     this.requestHeaders = {
-      Authorization: `Bearer ${options.auth}`,
+      ...(options.auth ? { Authorization: `Bearer ${options.auth}` } : {}),
       'Content-Type': 'application/json',
       'Notion-Version': NOTION_VERSION,
     };
@@ -148,8 +159,11 @@ export class NotionClient {
   /**
    * Send a request to the Notion API.
    * Retry automatically on rate-limited and overloaded responses.
+   *
+   * @throws {NotionValidationError} If the client has no token and `authorization` is not set.
    */
   async request<T>(options: RequestOptions): Promise<T> {
+    this.assertAuthorization(options.authorization);
     return this.withRetries(options, () => this.makeRequest<T>(options));
   }
 
@@ -170,9 +184,11 @@ export class NotionClient {
    * @throws {NotionRequestTimeoutError} If the response headers do not arrive within the timeout.
    * @throws {NotionNetworkError} If a network problem stops the connection or the body, or no
    * data arrives within `idleTimeoutMs`.
-   * @throws {NotionValidationError} If the response is not `text/event-stream`.
+   * @throws {NotionValidationError} If the client has no token, or the response is not
+   * `text/event-stream`.
    */
   async *stream(options: StreamRequestOptions): AsyncGenerator<SseFrame> {
+    this.assertAuthorization(undefined);
     const response = await this.withRetries(options, () => this.openStream(options));
 
     if (!response.body) {
@@ -332,11 +348,13 @@ export class NotionClient {
    *
    * @param path - The API path, for example `/ai/skills/{id}/upload`
    * @param form - The multipart body
+   * @throws {NotionValidationError} If the client has no token.
    * @throws {NotionAPIError} If the endpoint returns an error response.
    * @throws {NotionRequestTimeoutError} If the request exceeds the timeout.
    * @throws {NotionNetworkError} If a network problem blocks the request.
    */
   async requestMultipart<T>(path: string, form: FormData): Promise<T> {
+    this.assertAuthorization(undefined);
     const options: RequestOptions = { method: 'POST', path, retryOnGatewayTimeout: false };
 
     return this.withRetries(options, async () => {
@@ -356,13 +374,15 @@ export class NotionClient {
    *
    * @param uploadUrl - The absolute `upload_url` from `fileUploads.initiate()`.
    * @param form - A `FormData` body with the file bytes under the `file` key.
-   * @throws {NotionValidationError} If `uploadUrl` is not a valid `https` URL.
+   * @throws {NotionValidationError} If `uploadUrl` is not a valid `https` URL, or the client
+   * has no token.
    * @throws {NotionAPIError} If the endpoint returns an error response.
    * @throws {NotionRequestTimeoutError} If the request exceeds the timeout.
    * @throws {NotionNetworkError} If a network problem blocks the request.
    */
   async sendFileUpload(uploadUrl: string, form: FormData): Promise<void> {
     this.assertHttpsUrl(uploadUrl);
+    this.assertAuthorization(undefined);
     await this.postMultipart(uploadUrl, form);
   }
 
@@ -387,6 +407,33 @@ export class NotionClient {
   }
 
   /**
+   * Make sure that a request has an `Authorization` header to send, or that it removes the
+   * header on purpose with `null`.
+   *
+   * @throws {NotionValidationError} If the client has no token and the request does not
+   * replace the `Authorization` header.
+   */
+  private assertAuthorization(authorization: string | null | undefined): void {
+    if (authorization === undefined && this.requestHeaders.Authorization === undefined) {
+      throw new NotionValidationError(
+        'The Notion client has no token. Set the `auth` option to your integration token.',
+      );
+    }
+  }
+
+  /**
+   * Get the request headers, with an optional replacement for the `Authorization` header.
+   */
+  private headersFor(authorization: string | null | undefined): Record<string, string> {
+    if (authorization === undefined) {
+      return this.requestHeaders;
+    }
+
+    const { Authorization: _authorization, ...headers } = this.requestHeaders;
+    return authorization === null ? headers : { ...headers, Authorization: authorization };
+  }
+
+  /**
    * Send one HTTP request to the Notion API.
    */
   private async makeRequest<T>(options: RequestOptions): Promise<T> {
@@ -395,7 +442,7 @@ export class NotionClient {
     try {
       const response = await this.fetchWithTimeout(url, {
         method: options.method,
-        headers: this.requestHeaders,
+        headers: this.headersFor(options.authorization),
         body: options.body ? JSON.stringify(options.body) : undefined,
       });
 

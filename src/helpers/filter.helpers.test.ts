@@ -173,13 +173,20 @@ describe('filter helpers', () => {
       });
     });
 
-    it('should reject an array value', () => {
-      expect(() => filter.select('Priority').equals(['High', 'Low'])).toThrow(
-        NotionValidationError,
-      );
-      expect(() => filter.select('Priority').doesNotEqual(['High', 'Low'])).toThrow(
-        NotionValidationError,
-      );
+    it('should accept an array of names', () => {
+      expect(filter.select('Priority').equals(['High', 'Low'])).toEqual({
+        property: 'Priority',
+        select: { equals: ['High', 'Low'] },
+      });
+      expect(filter.select('Priority').doesNotEqual(['High', 'Low'])).toEqual({
+        property: 'Priority',
+        select: { does_not_equal: ['High', 'Low'] },
+      });
+    });
+
+    it('should reject an empty array', () => {
+      expect(() => filter.select('Priority').equals([])).toThrow(NotionValidationError);
+      expect(() => filter.select('Priority').doesNotEqual([])).toThrow(NotionValidationError);
     });
   });
 
@@ -213,11 +220,20 @@ describe('filter helpers', () => {
       });
     });
 
-    it('should reject an array value', () => {
-      expect(() => filter.multiSelect('Tags').contains(['a', 'b'])).toThrow(NotionValidationError);
-      expect(() => filter.multiSelect('Tags').doesNotContain(['a', 'b'])).toThrow(
-        NotionValidationError,
-      );
+    it('should accept an array of names', () => {
+      expect(filter.multiSelect('Tags').contains(['a', 'b'])).toEqual({
+        property: 'Tags',
+        multi_select: { contains: ['a', 'b'] },
+      });
+      expect(filter.multiSelect('Tags').doesNotContain(['a', 'b'])).toEqual({
+        property: 'Tags',
+        multi_select: { does_not_contain: ['a', 'b'] },
+      });
+    });
+
+    it('should reject an empty array', () => {
+      expect(() => filter.multiSelect('Tags').contains([])).toThrow(NotionValidationError);
+      expect(() => filter.multiSelect('Tags').doesNotContain([])).toThrow(NotionValidationError);
     });
   });
 
@@ -240,6 +256,29 @@ describe('filter helpers', () => {
       });
     });
 
+    it('should create groupEquals with a name or an array of names', () => {
+      expect(filter.status('Status').groupEquals('Complete')).toEqual({
+        property: 'Status',
+        status: { group_equals: 'Complete' },
+      });
+      expect(filter.status('Status').groupEquals(['To-do', 'In progress'])).toEqual({
+        property: 'Status',
+        status: { group_equals: ['To-do', 'In progress'] },
+      });
+    });
+
+    it('should create groupDoesNotEqual', () => {
+      expect(filter.status('Status').groupDoesNotEqual('Complete')).toEqual({
+        property: 'Status',
+        status: { group_does_not_equal: 'Complete' },
+      });
+    });
+
+    it('should reject an empty array of status group names', () => {
+      expect(() => filter.status('Status').groupEquals([])).toThrow(NotionValidationError);
+      expect(() => filter.status('Status').groupDoesNotEqual([])).toThrow(NotionValidationError);
+    });
+
     it('should create isEmpty/isNotEmpty', () => {
       expect(filter.status('Status').isEmpty()).toEqual({
         property: 'Status',
@@ -251,13 +290,20 @@ describe('filter helpers', () => {
       });
     });
 
-    it('should reject an array value', () => {
-      expect(() => filter.status('Status').equals(['Active', 'Done'])).toThrow(
-        NotionValidationError,
-      );
-      expect(() => filter.status('Status').doesNotEqual(['Active', 'Done'])).toThrow(
-        NotionValidationError,
-      );
+    it('should accept an array of option names', () => {
+      expect(filter.status('Status').equals(['Active', 'Done'])).toEqual({
+        property: 'Status',
+        status: { equals: ['Active', 'Done'] },
+      });
+      expect(filter.status('Status').doesNotEqual(['Active', 'Done'])).toEqual({
+        property: 'Status',
+        status: { does_not_equal: ['Active', 'Done'] },
+      });
+    });
+
+    it('should reject an empty array of option names', () => {
+      expect(() => filter.status('Status').equals([])).toThrow(NotionValidationError);
+      expect(() => filter.status('Status').doesNotEqual([])).toThrow(NotionValidationError);
     });
   });
 

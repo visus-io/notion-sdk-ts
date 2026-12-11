@@ -40,7 +40,7 @@ console.log(page.url);
 
 ### 3. Create a Page in a Database
 
-API version `2026-03-11` requires a data source ID. Get the data source ID before you create the
+API version `2026-12-01` requires a data source ID. Get the data source ID before you create the
 page:
 
 ```typescript
@@ -79,12 +79,12 @@ await notion.blocks.children.append('page-id', {
 });
 ```
 
-### 5. Query a Database
+### 5. Query a Data Source
 
 ```typescript
 import { filter, sort } from '@visus-io/notion-sdk-ts';
 
-const results = await notion.databases.query('database-id', {
+const results = await notion.dataSources.query('data-source-id', {
   filter: filter.and(
     filter.status('Status').equals('In Progress'),
     filter.select('Priority').equals('High'),
@@ -124,12 +124,12 @@ const notion = new Notion({
 
 ### API Version
 
-The SDK uses Notion API version `2026-03-11`. You cannot change this version. To find the version
+The SDK uses Notion API version `2026-12-01`. You cannot change this version. To find the version
 in code, use the exported constant:
 
 ```typescript
 import { NOTION_VERSION } from '@visus-io/notion-sdk-ts';
-console.log(NOTION_VERSION); // '2026-03-11'
+console.log(NOTION_VERSION); // '2026-12-01'
 ```
 
 See the [Migration Guide](/migration-guide/) to upgrade from an earlier SDK version.
@@ -238,4 +238,4 @@ try {
 - **[Helpers](/guides/helpers/)**: full details on helper functions.
 - **[Models](/guides/models/)**: full details on model objects.
 - **[API Reference](/api/)**: complete endpoint documentation.
-- **[Migration Guide](/migration-guide/)**: how to upgrade to API version `2026-03-11`.
+- **[Migration Guide](/migration-guide/)**: how to upgrade to API version `2026-12-01`.

@@ -2,7 +2,7 @@ import * as z from 'zod';
 import { NOTION_COLORS } from './colors';
 import { richTextSchema } from './richText.schema';
 import { notionDateStringSchema } from './shared.schema';
-import { userSchema } from './user.schema';
+import { peopleEntrySchema, userSchema } from './user.schema';
 
 /**
  * Page property value schemas.
@@ -125,11 +125,11 @@ const numberPropertySchema = z.object({
   number: z.number().nullable(),
 });
 
-/** People property. */
+/** People property. Each entry is a user or a permission group. */
 const peoplePropertySchema = z.object({
   id: z.string().trim(),
   type: z.literal('people'),
-  people: z.array(userSchema),
+  people: z.array(peopleEntrySchema),
 });
 
 /** Phone number property. */

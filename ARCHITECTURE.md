@@ -3,7 +3,7 @@
 `@visus-io/notion-sdk-ts` wraps the full Notion REST API. It uses Zod v4 for runtime validation.
 It provides object-oriented model classes and helper factories. The SDK has one runtime
 dependency: `zod`. It uses the built-in `fetch` function in Node 22 and later. The SDK uses Notion
-API version `2026-03-11`. You cannot change this version.
+API version `2026-12-01`. You cannot change this version.
 
 ```
 Notion (facade) --> *API classes (endpoint logic + Zod parsing) --> NotionClient (HTTP + retry)
@@ -136,6 +136,13 @@ if a repeat is safe:
 - If the write must not run twice, set `RequestOptions.retryOnServerError` to `false`. The client
   still retries a `429` and a `529`, because Notion did not process the request.
 - A replay, or a request that targets one specific item, can keep the retry.
+
+## Authentication (`src/client.ts`, `src/api/oauth.api.ts`)
+
+Each request sends the integration token as a Bearer token. `RequestOptions.authorization`
+replaces this header for one request. A string replaces the token, and `null` removes the header.
+Only `OAuthAPI` uses this option. It sends HTTP Basic credentials, or no header for a token
+exchange. `OAuthAPI` returns plain parsed objects and does not extend `BaseAPI`.
 
 ## Streaming (`src/client.ts`, `src/sse.ts`)
 

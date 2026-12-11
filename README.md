@@ -13,7 +13,7 @@ A type-safe TypeScript SDK for the Notion API with Zod validation, OOP models, a
 ## Features
 
 - **Type-safe** Zod v4 runtime validation on every API response; full TypeScript declarations
-- **Complete API coverage** Pages, Blocks, Databases, Data Sources, Comments, Search, Users, File Uploads, Async Tasks, Custom Emojis, Views, Agents, agent Sessions (with SSE streaming), and Agent Skills
+- **Complete API coverage** Pages, Blocks, Meeting Notes, Databases, Data Sources, Comments, Search, Users, File Uploads, Async Tasks, Custom Emojis, Views, Agents, agent Sessions (with SSE streaming), Agent Skills, and OAuth tokens
 - **Ergonomic helpers** `block`, `richText`, `filter`, `sort`, `prop`, `parent`, `icon`, `cover`, and `notionFile` factories, plus a `webhook` signature-verification helper, eliminate verbose JSON and boilerplate
 - **OOP models** `Page`, `Block`, `Database`, `User`, `Comment`, `DataSource`, `FileUpload`, `RichText`, `AsyncTask`, `CustomEmoji`, `View`, `Agent`, `Session` with convenience methods
 - **Automatic pagination** `paginate()`, `paginateIterator()`, and `paginateWithMetadata()` helpers automatically fetch all pages, plus `iterateAllDataSourceRows()`/`collectAllDataSourceRows()` to work around the 10,000-result query cap
@@ -64,8 +64,8 @@ await notion.blocks.children.append('page-id', {
   ],
 });
 
-// Query a database with filters
-const results = await notion.databases.query('database-id', {
+// Query a data source with filters
+const results = await notion.dataSources.query('data-source-id', {
   filter: filter.and(
     filter.status('Status').equals('In Progress'),
     filter.select('Priority').equals('High'),
@@ -85,7 +85,7 @@ bun run docs:dev
 
 ## Migration Notice
 
-**This SDK now targets Notion API version `2026-03-11`** (upgraded from `2025-09-03` in v3.x; originally `2022-06-28` in v1.x). The API version is fixed — it cannot be overridden via client options. See the [Migration Guide](./docs/src/content/docs/migration-guide.md) for complete upgrade details.
+**This SDK now targets Notion API version `2026-12-01`** (v4.x). Earlier versions targeted `2026-03-11` (v3.x), `2025-09-03` (v2.x), and `2022-06-28` (v1.x). The API version is fixed — it cannot be overridden via client options. See the [Migration Guide](./docs/src/content/docs/migration-guide.md) for complete upgrade details.
 
 ## Development
 

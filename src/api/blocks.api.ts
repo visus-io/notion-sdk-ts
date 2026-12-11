@@ -2,6 +2,9 @@ import type { NotionClient } from '../client';
 import {
   type BlockPosition,
   blockSchema,
+  type CreateMeetingNoteResponse,
+  createMeetingNoteResponseSchema,
+  type MarkdownVersion,
   type MeetingNotesQueryProperty,
   meetingNotesQueryResponseSchema,
   type NotificationOptions,
@@ -10,10 +13,18 @@ import {
   paginatedListSchema,
   type PaginationParameters,
   type RequestStatus,
+  type UpdateMeetingNoteResponse,
+  updateMeetingNoteResponseSchema,
 } from '../schemas';
 import { Block } from '../models';
 import { TRUSTED } from '../models/base.model';
-import { LIMITS, validateArrayLength, validateNumberRange } from '../validation';
+import {
+  LIMITS,
+  NotionValidationError,
+  validateArrayLength,
+  validateNumberRange,
+  validateStringLength,
+} from '../validation';
 import { BaseAPI } from './base.api';
 
 /**
@@ -61,6 +72,81 @@ export interface MeetingNotesQueryResult {
   results: Block[];
   hasMore: boolean;
   requestStatus?: RequestStatus;
+}
+
+/**
+ * A calendar event to link to a meeting note.
+ *
+ * @category Blocks
+ */
+export interface MeetingNoteCalendarEvent {
+  /** The calendar that holds the event */
+  calendar: { account_id: string; calendar_id: string };
+
+  /** The event ID in the calendar */
+  event_id: string;
+}
+
+/**
+ * Options for creating a meeting note.
+ *
+ * Send `calendar_event` alone, or send any of `parent`, `title`, `markdown`, and
+ * `markdown_version`. You cannot combine `calendar_event` with the other content fields.
+ *
+ * @category Blocks
+ */
+export interface CreateMeetingNoteOptions {
+  /** The parent of the new meeting-note page */
+  parent?:
+    { type: 'page_id'; page_id: string } | { type: 'data_source_id'; data_source_id: string };
+
+  /** The meeting-note title (max 2,000 characters) */
+  title?: string;
+
+  /** The initial meeting-note content as markdown */
+  markdown?: string;
+
+  /** The syntax of `markdown`. Omit it to use the server default, `v2`. */
+  markdown_version?: MarkdownVersion;
+
+  /** Return the meeting note of this event, or create one when it does not exist */
+  calendar_event?: MeetingNoteCalendarEvent;
+}
+
+/**
+ * Options for linking a meeting note to a calendar event.
+ *
+ * @category Blocks
+ */
+export interface UpdateMeetingNoteOptions {
+  /** The calendar event to link */
+  calendar_event: MeetingNoteCalendarEvent;
+
+  /**
+   * Link the event even when other meeting notes are linked to it. Without this option, Notion
+   * returns `409` when other meeting notes are linked to the event.
+   */
+  allow_other_meeting_notes?: boolean;
+}
+
+/**
+ * Assert that a meeting-note create request is in the Notion limits.
+ *
+ * @throws {NotionValidationError}
+ */
+function validateCreateMeetingNote(options: CreateMeetingNoteOptions): void {
+  const contentFields = ['parent', 'title', 'markdown', 'markdown_version'] as const;
+  if (
+    options.calendar_event !== undefined &&
+    contentFields.some((field) => options[field] !== undefined)
+  ) {
+    throw new NotionValidationError(
+      'calendar_event cannot be combined with parent, title, markdown, or markdown_version',
+    );
+  }
+  if (options.title !== undefined) {
+    validateStringLength(options.title, LIMITS.MEETING_NOTE_TITLE, 'title');
+  }
 }
 
 /**
@@ -220,9 +306,65 @@ export class BlocksAPI extends BaseAPI<NotionBlock, Block> {
   };
 
   /**
-   * Meeting-notes query operations.
+   * Meeting-notes operations.
    */
   readonly meetingNotes = {
+    /**
+     * Create a full-page meeting note.
+     *
+     * Use a personal access token or a Worker token. Notion returns `403` for other tokens. A
+     * Worker must send `parent` and cannot send `calendar_event`.
+     *
+     * With `calendar_event`, Notion returns the meeting note of the event. Notion creates the
+     * meeting note only when it does not exist. `created` tells you which case occurred.
+     *
+     * Without `calendar_event`, each call creates a meeting note. The SDK does not retry this
+     * call on a `5xx` response, because a repeat can create a duplicate.
+     *
+     * @param options - The parent, title, and content, or a calendar event
+     * @returns The meeting-notes block and `created`
+     * @throws {NotionValidationError} If `calendar_event` is combined with `parent`, `title`,
+     * `markdown`, or `markdown_version`, or if `title` has more than 2,000 characters.
+     *
+     * @see https://developers.notion.com/reference/create-meeting-note-page
+     */
+    create: async (options: CreateMeetingNoteOptions = {}): Promise<CreateMeetingNoteResponse> => {
+      validateCreateMeetingNote(options);
+
+      const response = await this.client.request<unknown>({
+        method: 'POST',
+        path: '/meeting_notes',
+        body: options,
+        ...(options.calendar_event === undefined ? { retryOnServerError: false } : {}),
+      });
+
+      return createMeetingNoteResponseSchema.parse(response);
+    },
+
+    /**
+     * Link a meeting note to a calendar event.
+     *
+     * Use a personal access token or a Worker token. Notion returns `403` for other tokens.
+     *
+     * @param meetingNoteId - The ID of the meeting-notes block
+     * @param options - The calendar event, and whether to allow other linked meeting notes
+     * @returns The meeting-notes block and the IDs of the other linked meeting notes
+     *
+     * @see https://developers.notion.com/reference/update-meeting-note-page
+     */
+    update: async (
+      meetingNoteId: string,
+      options: UpdateMeetingNoteOptions,
+    ): Promise<UpdateMeetingNoteResponse> => {
+      const response = await this.client.request<unknown>({
+        method: 'PATCH',
+        path: `/meeting_notes/${meetingNoteId}`,
+        body: options,
+      });
+
+      return updateMeetingNoteResponseSchema.parse(response);
+    },
+
     /**
      * Query meeting-notes blocks across the workspace.
      *

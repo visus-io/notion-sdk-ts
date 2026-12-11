@@ -6,8 +6,9 @@ We actively support the latest version of `@visus-io/notion-sdk-ts`. Security up
 
 | Version | Supported          | Notes                                    |
 | ------- | ------------------ | ---------------------------------------- |
-| 3.x.x   | :white_check_mark: | Current major version (API v2026-03-11)  |
-| 2.x.x   | :white_check_mark: | Previous major version (API v2025-09-03) |
+| 4.x.x   | :white_check_mark: | Current major version (API v2026-12-01)  |
+| 3.x.x   | :white_check_mark: | Previous major version (API v2026-03-11) |
+| 2.x.x   | :x:                | Unsupported (API v2025-09-03)            |
 | 1.x.x   | :x:                | No longer supported (API v2022-06-28)    |
 | < 1.0   | :x:                | No longer supported                      |
 
@@ -194,6 +195,14 @@ We actively monitor these dependencies for security vulnerabilities.
 ## Security Updates
 
 Security updates will be released as patch versions (e.g., 2.0.1 → 2.0.2 or 1.0.1 → 1.0.2) whenever possible to allow for easy adoption. Critical security fixes may be backported to the previous major version (1.x.x) during its support period.
+
+### Version 4.0.0 Release Notes
+
+Version 4.0.0 targets Notion API version 2026-12-01. Key security considerations:
+
+- **OAuth tokens:** `oauth.token()` sends the client secret as HTTP Basic credentials. Keep the secret on the server. For a token exchange, sign the JWT client assertion yourself. The SDK does not handle private keys.
+- **Optional `auth`:** A `Notion` client without `auth` sends no `Authorization` header. Use it only to call `oauth.token()`.
+- **No retry for tokens:** The SDK does not retry `oauth.token()` on a `5xx` response, because each code and each token can be used one time.
 
 ### Version 3.0.0 Release Notes
 

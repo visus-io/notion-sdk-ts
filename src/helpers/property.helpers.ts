@@ -230,16 +230,36 @@ function relation(pageIds: string[]): { relation: Array<{ id: string }> } {
 }
 
 /**
- * Create a people property value from an array of user IDs.
+ * One entry for `prop.people()`. A string is a user ID. Use `{ group: id }` for a permission
+ * group.
+ *
+ * @category Helpers
+ */
+export type PeopleInput = string | { group: string };
+
+/**
+ * Create a people property value from user IDs and permission group IDs (max 100).
+ *
+ * Notion returns a `400 validation_error` when the property allows one entry and the value has
+ * more than one.
  *
  * @example
  * ```ts
  * prop.people(['user-id-1', 'user-id-2'])
+ * prop.people(['user-id-1', { group: 'group-id' }])
  * ```
  */
-function people(userIds: string[]): { people: Array<{ object: 'user'; id: string }> } {
-  validateArrayLength(userIds, LIMITS.PEOPLE, 'People');
-  return { people: userIds.map((id) => ({ object: 'user' as const, id })) };
+function people(entries: PeopleInput[]): {
+  people: Array<{ object: 'user' | 'group'; id: string }>;
+} {
+  validateArrayLength(entries, LIMITS.PEOPLE, 'People');
+  return {
+    people: entries.map((entry) =>
+      typeof entry === 'string'
+        ? { object: 'user' as const, id: entry }
+        : { object: 'group' as const, id: entry.group },
+    ),
+  };
 }
 
 /** Options for the verification property's optional date. */
@@ -302,6 +322,9 @@ interface ExternalFileEntry {
 
 /**
  * Create a files property value.
+ *
+ * Notion returns a `400 validation_error` when the property allows one file and the value has
+ * more than one.
  *
  * @example
  * ```ts

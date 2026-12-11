@@ -26,7 +26,11 @@ const personUserSchema = z.object({
   object: z.literal('user'),
   id: z.uuid(),
   type: z.literal('person'),
-  name: z.string().trim().optional(),
+  /**
+   * The person's name. On API version `2026-12-01`, Notion sends `null` for a person without a
+   * name. Use `person.email` as a fallback.
+   */
+  name: z.string().trim().nullish(),
   avatar_url: z.union([z.url(), z.null()]).optional(),
   person: z.object({
     email: z.email(),
@@ -39,7 +43,7 @@ const botUserSchema = z.object({
   object: z.literal('user'),
   id: z.uuid(),
   type: z.literal('bot'),
-  name: z.string().trim().optional(),
+  name: z.string().trim().nullish(),
   /** The Custom Agent ID. Notion sends it only when the bot user is a Custom Agent. */
   agent_id: z.string().trim().optional(),
   avatar_url: z.union([z.url(), z.null()]).optional(),
@@ -82,3 +86,32 @@ export type BotUser = z.infer<typeof botUserSchema>;
  * @category Users
  */
 export type PartialUser = z.infer<typeof partialUserSchema>;
+
+/**
+ * A permission group. Notion can return a group in a `people` property value, next to users.
+ * Check `object === 'group'` before you read user-only fields.
+ *
+ * @category Users
+ */
+export const groupSchema = z.object({
+  object: z.literal('group'),
+  id: z.uuid(),
+  name: z.string().trim().nullish(),
+});
+
+/**
+ * @category Users
+ */
+export type NotionGroup = z.infer<typeof groupSchema>;
+
+/**
+ * One entry in a `people` property value: a user or a permission group.
+ *
+ * @category Users
+ */
+export const peopleEntrySchema = z.union([userSchema, groupSchema]);
+
+/**
+ * @category Users
+ */
+export type NotionPeopleEntry = z.infer<typeof peopleEntrySchema>;

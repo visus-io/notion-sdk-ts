@@ -77,8 +77,9 @@ page.toJSON();
 directly, instead of a block tree. `updateMarkdown()` returns an `AsyncTask` handle instead of the
 finished content when `allow_async: true` triggers asynchronous processing; poll it with
 `notion.asyncTasks.poll()`. A partial `update_content` edit returns a `warnings` array. It lists
-each edit that did not match. Set `markdown_version: 'v2'` to use Notion-flavored Markdown. Version
-`v1` is deprecated. See
+each edit that did not match. The SDK uses Notion-flavored Markdown (`markdown_version: 'v2'`). To
+insert content next to a heading or another block, use `insert_content` with an `after_content` or
+`before_content` position. See
 [Working with Markdown Content](/guides/common-use-cases/#working-with-markdown-content) for a
 full example.
 

@@ -1,66 +1,8 @@
 import type { NotionClient } from '../client';
-import {
-  databaseSchema,
-  type DatabaseType,
-  type NotionDatabase,
-  type NotionPage,
-  pageSchema,
-  type PaginatedList,
-  type PaginationParameters,
-} from '../schemas';
-import { Database, Page } from '../models';
-import { TRUSTED } from '../models/base.model';
+import { databaseSchema, type DatabaseType, type NotionDatabase } from '../schemas';
+import { Database } from '../models';
 import { LIMITS, NotionValidationError, validateArrayLength } from '../validation';
-import { BaseAPI, parsePaginatedResponse } from './base.api';
-
-/**
- * Options for retrieving a database.
- */
-export interface RetrieveDatabaseOptions {
-  /** Filter properties to include in the response */
-  filter_properties?: string[];
-}
-
-/**
- * Filter condition for database queries.
- * This type is simplified. The Notion API supports many more filter types.
- * See: https://developers.notion.com/reference/post-database-query-filter
- */
-export type DatabaseFilter = Record<string, unknown>;
-
-/**
- * Sort direction for database queries.
- */
-export type SortDirection = 'ascending' | 'descending';
-
-/**
- * Sort configuration for database queries.
- */
-export type DatabaseSort =
-  | {
-      /** Sort by a property */
-      property: string;
-      direction: SortDirection;
-    }
-  | {
-      /** Sort by timestamp */
-      timestamp: 'created_time' | 'last_edited_time';
-      direction: SortDirection;
-    };
-
-/**
- * Options for querying a database.
- */
-export interface QueryDatabaseOptions extends PaginationParameters {
-  /** Filter configuration */
-  filter?: DatabaseFilter;
-
-  /** Array of sort configurations */
-  sorts?: DatabaseSort[];
-
-  /** Filter properties to include in results */
-  filter_properties?: string[];
-}
+import { BaseAPI } from './base.api';
 
 /**
  * Parent for creating a database.
@@ -163,47 +105,16 @@ export class DatabasesAPI extends BaseAPI<NotionDatabase, Database> {
   /**
    * Retrieve a database by ID.
    *
+   * The database object has no `properties`. Read its `data_sources` list, then call
+   * `dataSources.retrieve()` for each schema and `dataSources.query()` for each set of rows.
+   *
    * @param databaseId - The ID of the database to retrieve (with or without dashes)
-   * @param options - Options for filtering properties
    * @returns The database wrapped in a Database model
    *
    * @see https://developers.notion.com/reference/retrieve-a-database
    */
-  async retrieve(databaseId: string, options?: RetrieveDatabaseOptions): Promise<Database> {
-    const query: Record<string, string | string[]> = {
-      ...this.buildFilterPropertiesQuery(options?.filter_properties),
-    };
-
-    return this.retrieveResource(`/databases/${databaseId}`, query);
-  }
-
-  /**
-   * Query a database with optional filters and sorts.
-   * Returns pages that match the query.
-   *
-   * @param databaseId - The ID of the database to query
-   * @param options - Query options (filter, sorts, pagination)
-   * @returns Paginated list of pages from the database
-   *
-   * @see https://developers.notion.com/reference/post-database-query
-   */
-  async query(databaseId: string, options?: QueryDatabaseOptions): Promise<PaginatedList<Page>> {
-    const body: Record<string, unknown> = {
-      ...(options?.filter ? { filter: options.filter } : {}),
-      ...(options?.sorts ? { sorts: options.sorts } : {}),
-      ...this.buildPaginationBody(options),
-    };
-
-    const query = this.buildFilterPropertiesQuery(options?.filter_properties);
-
-    const response = await this.client.request<PaginatedList<NotionPage>>({
-      method: 'POST',
-      path: `/databases/${databaseId}/query`,
-      query: Object.keys(query).length > 0 ? query : undefined,
-      body: Object.keys(body).length > 0 ? body : undefined,
-    });
-
-    return parsePaginatedResponse(pageSchema, response, 'page', (page) => new Page(page, TRUSTED));
+  async retrieve(databaseId: string): Promise<Database> {
+    return this.retrieveResource(`/databases/${databaseId}`);
   }
 
   /**
@@ -270,16 +181,5 @@ export class DatabasesAPI extends BaseAPI<NotionDatabase, Database> {
    */
   async restore(databaseId: string): Promise<Database> {
     return this.update(databaseId, { in_trash: false });
-  }
-
-  /**
-   * Move a database to trash (convenience method).
-   *
-   * @deprecated Use {@link trash} instead.
-   * @param databaseId - The ID of the database to trash
-   * @returns The trashed database wrapped in a Database model
-   */
-  async archive(databaseId: string): Promise<Database> {
-    return this.trash(databaseId);
   }
 }

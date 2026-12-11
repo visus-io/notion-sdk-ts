@@ -23,7 +23,13 @@ export class User extends BaseModel<NotionUser> {
     return 'type' in this.data ? this.data.type : undefined;
   }
 
-  get name(): string | undefined {
+  /**
+   * Get the user's name.
+   *
+   * On API version `2026-12-01`, the name is `null` for a person without a name. Call
+   * `getEmail()` to get a fallback value.
+   */
+  get name(): string | null | undefined {
     return 'name' in this.data ? this.data.name : undefined;
   }
 

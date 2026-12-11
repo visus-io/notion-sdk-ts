@@ -971,17 +971,67 @@ describe('blockSchema', () => {
       expect(result.success).toBe(true);
     });
 
-    it('should reject the old rich_text-based meeting_notes shape (breaking change)', () => {
-      const block = {
+    it('should parse a full-page meeting_notes block with a calendar event ID', () => {
+      const block: NotionBlock = {
         ...baseBlock,
         type: 'meeting_notes',
         meeting_notes: {
-          rich_text: richTextArray,
+          is_full_page: true,
+          status: 'notes_ready',
+          calendar_event: {
+            start_time: '2026-01-01T10:00:00.000Z',
+            end_time: '2026-01-01T11:00:00.000Z',
+            event_id: 'event-123',
+            attendees: [],
+          },
         },
       };
 
       const result = blockSchema.safeParse(block);
-      expect(result.success).toBe(false);
+      expect(result.success).toBe(true);
+      expect(result.data?.meeting_notes?.is_full_page).toBe(true);
+      expect(result.data?.meeting_notes?.calendar_event?.event_id).toBe('event-123');
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Table merged cells
+  // ---------------------------------------------------------------------------
+
+  describe('table merged_cells', () => {
+    it('should parse merged_cells on a table block', () => {
+      const block: NotionBlock = {
+        ...baseBlock,
+        type: 'table',
+        table: {
+          table_width: 3,
+          has_column_header: true,
+          has_row_header: false,
+          merged_cells: [
+            { row_index: 0, column_index: 0, row_span: 1, column_span: 2 },
+            { row_index: 1, column_index: 2, row_span: 2, column_span: 1 },
+          ],
+        },
+      };
+
+      const result = blockSchema.safeParse(block);
+      expect(result.success).toBe(true);
+      expect(result.data?.table?.merged_cells).toHaveLength(2);
+    });
+
+    it('should reject a merged cell with a non-integer span', () => {
+      const block = {
+        ...baseBlock,
+        type: 'table',
+        table: {
+          table_width: 2,
+          has_column_header: false,
+          has_row_header: false,
+          merged_cells: [{ row_index: 0, column_index: 0, row_span: 1.5, column_span: 1 }],
+        },
+      };
+
+      expect(blockSchema.safeParse(block).success).toBe(false);
     });
   });
 });

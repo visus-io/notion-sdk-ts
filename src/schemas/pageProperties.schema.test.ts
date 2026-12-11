@@ -467,6 +467,20 @@ describe('pagePropertiesSchema', () => {
       expect(result.success).toBe(true);
     });
 
+    it('should parse a people property that holds a user and a permission group', () => {
+      const property = {
+        id: 'prop-28',
+        type: 'people' as const,
+        people: [
+          { object: 'user' as const, id: '123e4567-e89b-12d3-a456-426614174001' },
+          { object: 'group' as const, id: '123e4567-e89b-12d3-a456-426614174003', name: 'Ops' },
+        ],
+      };
+
+      const result = pagePropertiesSchema.safeParse(property);
+      expect(result.success).toBe(true);
+    });
+
     it('should parse empty people property', () => {
       const property = {
         id: 'prop-29',

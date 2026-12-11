@@ -121,7 +121,13 @@ export interface QueryDataSourceOptions extends PaginationParameters {
   /** Array of sort configurations */
   sorts?: DataSourceSort[];
 
-  /** Filter properties to include in results */
+  /**
+   * The properties to include in each result (max 100). Use property names or IDs.
+   *
+   * On Notion API version `2026-12-01`, each result contains only the title property when you
+   * omit this option. Notion returns a `400 validation_error` for a name that is not in the
+   * data source schema.
+   */
   filter_properties?: string[];
 
   /** Filter by result type (for wikis) */
@@ -129,14 +135,6 @@ export interface QueryDataSourceOptions extends PaginationParameters {
 
   /** Whether to return only archived pages (true) or only non-archived pages (false, default) */
   is_archived?: boolean;
-
-  /**
-   * Whether to return only trashed pages (true) or only non-trashed pages (false).
-   *
-   * @deprecated Use `is_archived` instead. This field is an alias that forwards
-   * into `is_archived`. If you provide both fields, `is_archived` takes precedence.
-   */
-  in_trash?: boolean;
 }
 
 /**
@@ -234,16 +232,8 @@ export class DataSourcesAPI extends BaseAPI<NotionDataSource, DataSource> {
       body.start_cursor = options.start_cursor;
     }
 
-    if (options?.in_trash !== undefined && options?.is_archived === undefined) {
-      console.warn(
-        '[notion-sdk-ts] QueryDataSourceOptions.in_trash is deprecated, use is_archived instead.',
-      );
-    }
-
-    const isArchived = options?.is_archived ?? options?.in_trash;
-
-    if (isArchived !== undefined) {
-      body.is_archived = isArchived;
+    if (options?.is_archived !== undefined) {
+      body.is_archived = options.is_archived;
     }
 
     if (options?.result_type) {
@@ -313,27 +303,5 @@ export class DataSourcesAPI extends BaseAPI<NotionDataSource, DataSource> {
    */
   async untrash(dataSourceId: string): Promise<DataSource> {
     return this.update(dataSourceId, { in_trash: false });
-  }
-
-  /**
-   * Move a data source to trash.
-   *
-   * @deprecated Use {@link trash} instead.
-   * @param dataSourceId - The ID of the data source to trash
-   * @returns The trashed data source wrapped in a DataSource model
-   */
-  async archive(dataSourceId: string): Promise<DataSource> {
-    return this.trash(dataSourceId);
-  }
-
-  /**
-   * Restore a trashed data source.
-   *
-   * @deprecated Use {@link untrash} instead.
-   * @param dataSourceId - The ID of the data source to restore
-   * @returns The restored data source wrapped in a DataSource model
-   */
-  async restore(dataSourceId: string): Promise<DataSource> {
-    return this.untrash(dataSourceId);
   }
 }
