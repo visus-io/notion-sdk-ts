@@ -539,7 +539,24 @@ describe('PagesAPI', () => {
       expect(mockClient.request).toHaveBeenCalledWith({
         method: 'GET',
         path: `/pages/${pageId}/properties/title`,
-        query: { start_cursor: 'cursor-1', page_size: 50 },
+        query: { start_cursor: 'cursor-1', page_size: '50' },
+      });
+    });
+
+    it('should omit a null start_cursor', async () => {
+      vi.mocked(mockClient.request).mockResolvedValue({
+        object: 'property_item',
+        id: 'title',
+        type: 'number',
+        number: 1,
+      });
+
+      await pagesAPI.properties.retrieve(pageId, 'title', { start_cursor: null });
+
+      expect(mockClient.request).toHaveBeenCalledWith({
+        method: 'GET',
+        path: `/pages/${pageId}/properties/title`,
+        query: undefined,
       });
     });
 

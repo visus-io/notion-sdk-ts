@@ -5,6 +5,7 @@ import type {
   NotificationOptions,
   NotionPage,
   PageMarkdown,
+  PaginationParameters,
   PropertyItemResponse,
 } from '../schemas';
 import {
@@ -198,17 +199,11 @@ function validateMarkdownUpdate(options: UpdatePageMarkdownOptions): void {
 }
 
 /**
- * Options for retrieving a page property item.
+ * Options for retrieving a page property item. `start_cursor: null` is the same as no cursor.
  *
  * @category Pages
  */
-export interface RetrievePagePropertyOptions {
-  /** The cursor value from a previous response */
-  start_cursor?: string;
-
-  /** The number of items to return (max 100) */
-  page_size?: number;
-}
+export type RetrievePagePropertyOptions = PaginationParameters;
 
 /**
  * Options for updating a page.
@@ -284,13 +279,7 @@ export class PagesAPI extends BaseAPI<NotionPage, Page> {
         validateNumberRange(options.page_size, 1, LIMITS.ARRAY_ELEMENTS, 'page_size');
       }
 
-      const query: Record<string, string | number> = {};
-      if (options?.start_cursor !== undefined) {
-        query.start_cursor = options.start_cursor;
-      }
-      if (options?.page_size !== undefined) {
-        query.page_size = options.page_size;
-      }
+      const query = this.buildPaginationQuery(options);
 
       const response = await this.client.request<unknown>({
         method: 'GET',
