@@ -10,7 +10,9 @@ type FilterCondition = Record<string, unknown>;
 /**
  * Assert that an option filter value is a name, or an array with at least one name.
  * The `select`, `multi_select`, and `status` operators that compare option names
- * accept an array. An array matches a value that equals one of the names.
+ * accept an array. A positive operator (`equals`, `contains`, `group_equals`) matches when the
+ * value equals one of the names. A negative operator (`does_not_equal`, `does_not_contain`,
+ * `group_does_not_equal`) matches when the value equals none of the names.
  *
  * @throws {NotionValidationError} If `value` is an empty array.
  */
@@ -146,11 +148,13 @@ class CheckboxFilter {
 class SelectFilter {
   constructor(private readonly property: string) {}
 
+  /** Match a page whose option is the name, or one of the names. */
   equals(value: string | string[]): FilterCondition {
     assertOptionFilterValue(value, 'select().equals');
     return { property: this.property, select: { equals: value } };
   }
 
+  /** Match a page whose option is not the name, or is none of the names. */
   doesNotEqual(value: string | string[]): FilterCondition {
     assertOptionFilterValue(value, 'select().doesNotEqual');
     return { property: this.property, select: { does_not_equal: value } };
@@ -169,11 +173,13 @@ class SelectFilter {
 class MultiSelectFilter {
   constructor(private readonly property: string) {}
 
+  /** Match a page whose options include the name, or one of the names. */
   contains(value: string | string[]): FilterCondition {
     assertOptionFilterValue(value, 'multiSelect().contains');
     return { property: this.property, multi_select: { contains: value } };
   }
 
+  /** Match a page whose options do not include the name, or include none of the names. */
   doesNotContain(value: string | string[]): FilterCondition {
     assertOptionFilterValue(value, 'multiSelect().doesNotContain');
     return { property: this.property, multi_select: { does_not_contain: value } };
@@ -198,11 +204,13 @@ class MultiSelectFilter {
 class StatusFilter {
   constructor(private readonly property: string) {}
 
+  /** Match a page whose status is the option, or one of the options. */
   equals(value: string | string[]): FilterCondition {
     assertOptionFilterValue(value, 'status().equals');
     return { property: this.property, status: { equals: value } };
   }
 
+  /** Match a page whose status is not the option, or is none of the options. */
   doesNotEqual(value: string | string[]): FilterCondition {
     assertOptionFilterValue(value, 'status().doesNotEqual');
     return { property: this.property, status: { does_not_equal: value } };

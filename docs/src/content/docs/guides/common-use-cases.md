@@ -810,10 +810,15 @@ await notion.comments.create({
 Create a full-page meeting note, or get the meeting note of a calendar event. Link a meeting note
 to a calendar event.
 
+These endpoints accept only a personal access token or a Worker token. Notion returns `403` for a
+connection token. A Worker must send `parent` and cannot send `calendar_event`, so example 2 needs
+a personal access token.
+
 ```typescript
 import { Notion } from '@visus-io/notion-sdk-ts';
 
-const notion = new Notion({ auth: process.env.NOTION_TOKEN });
+// A personal access token. A connection token gets `403`.
+const notion = new Notion({ auth: process.env.NOTION_PERSONAL_ACCESS_TOKEN });
 
 // Example 1: Create a meeting note under a page
 const { meeting_note } = await notion.blocks.meetingNotes.create({

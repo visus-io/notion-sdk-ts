@@ -491,8 +491,12 @@ filter.files('Attachments').isNotEmpty();
 ```
 
 The `select`, `multiSelect`, and `status` operators that compare option names accept a name or
-an array of names. An array matches a value that equals one of the names. An empty array throws
-a `NotionValidationError`.
+an array of names. An empty array throws a `NotionValidationError`. The type of operator sets how
+an array matches:
+
+- `equals`, `contains`, and `groupEquals` match a value that equals one of the names.
+- `doesNotEqual`, `doesNotContain`, and `groupDoesNotEqual` match a value that equals none of the
+  names.
 
 ### Timestamp Filters
 

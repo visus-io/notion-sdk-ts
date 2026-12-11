@@ -312,6 +312,9 @@ export class BlocksAPI extends BaseAPI<NotionBlock, Block> {
     /**
      * Create a full-page meeting note.
      *
+     * Use a personal access token or a Worker token. Notion returns `403` for other tokens. A
+     * Worker must send `parent` and cannot send `calendar_event`.
+     *
      * With `calendar_event`, Notion returns the meeting note of the event. Notion creates the
      * meeting note only when it does not exist. `created` tells you which case occurred.
      *
@@ -340,6 +343,8 @@ export class BlocksAPI extends BaseAPI<NotionBlock, Block> {
 
     /**
      * Link a meeting note to a calendar event.
+     *
+     * Use a personal access token or a Worker token. Notion returns `403` for other tokens.
      *
      * @param meetingNoteId - The ID of the meeting-notes block
      * @param options - The calendar event, and whether to allow other linked meeting notes

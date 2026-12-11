@@ -139,7 +139,8 @@ const results = await notion.dataSources.query(database.dataSources[0].id, { fil
 #### New features
 
 - `blocks.meetingNotes.create()` and `blocks.meetingNotes.update()`: create a meeting note and
-  link it to a calendar event.
+  link it to a calendar event. Use a personal access token or a Worker token. Notion returns `403`
+  for a connection token.
 - `pages.properties.retrieve()`: read all entries of a relation, rollup, rich text, title, or
   people property.
 - `oauth.token()`: create, refresh, and rotate tokens. See
