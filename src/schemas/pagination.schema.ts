@@ -70,7 +70,7 @@ export type RequestStatus = z.infer<typeof requestStatusSchema>;
  * @category Pagination
  */
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-export const paginatedListSchema = <T extends z.ZodTypeAny>(resultSchema: T) => {
+export const paginatedListSchema = <T extends z.ZodType>(resultSchema: T) => {
   return z.object({
     object: z.literal('list'),
     results: z.array(resultSchema),

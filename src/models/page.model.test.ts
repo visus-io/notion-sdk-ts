@@ -53,7 +53,7 @@ describe('Page', () => {
     expect(page.lastEditedTime).toEqual(new Date('2023-01-02T00:00:00.000Z'));
     expect(page.inTrash).toBe(false);
     expect(page.url).toBe('https://notion.so/page');
-    expect(page.publicUrl).toBe(null);
+    expect(page.publicUrl).toBeNull();
     expect(page.getTitle()).toBe('My Page');
   });
 

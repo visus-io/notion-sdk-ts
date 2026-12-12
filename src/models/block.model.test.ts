@@ -164,6 +164,6 @@ describe('Block', () => {
     const block = new Block(blockData);
     expect(block.isTextBlock()).toBe(false);
     expect(block.isHeading()).toBe(false);
-    expect(block.getPlainText()).toBe(null);
+    expect(block.getPlainText()).toBeNull();
   });
 });

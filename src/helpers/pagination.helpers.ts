@@ -250,6 +250,25 @@ export type WindowedFetchFunction<T extends { id: string; createdTime: Date }> =
 ) => Promise<PaginatedList<T>>;
 
 /**
+ * Throw if a capped window gave no new rows.
+ *
+ * In this case, more rows share one exact `created_time` than fit in one window. The
+ * `created_time >=` filter cannot separate them. A new query returns the same rows again.
+ *
+ * @param yieldedThisWindow - Whether the window gave at least one new row
+ * @param lastCreatedTime - The `created_time` of the last row seen
+ * @throws {Error} If the window gave no new rows
+ */
+function assertWindowProgress(yieldedThisWindow: boolean, lastCreatedTime: Date): void {
+  if (!yieldedThisWindow) {
+    throw new Error(
+      `More than one window's worth of rows share the same created_time (${lastCreatedTime.toISOString()}); ` +
+        'iterateAllDataSourceRows cannot make forward progress past this timestamp.',
+    );
+  }
+}
+
+/**
  * Iterates over every row of a data source query. It works around the API's
  * 10,000-result-per-query cap.
  *
@@ -320,15 +339,7 @@ export async function* iterateAllDataSourceRows<T extends { id: string; createdT
       // Start a fresh window scoped to created_time >= the last row seen, de-duping by
       // id across the boundary (created_time, not last_edited_time -- the latter shifts
       // rows between windows).
-      if (!yieldedThisWindow) {
-        // Every row in this capped window was already seen, meaning more rows share
-        // this exact created_time than fit in one window -- the created_time >= filter
-        // can't disambiguate further, so re-querying would return the same page forever.
-        throw new Error(
-          `More than one window's worth of rows share the same created_time (${lastCreatedTime.toISOString()}); ` +
-            'iterateAllDataSourceRows cannot make forward progress past this timestamp.',
-        );
-      }
+      assertWindowProgress(yieldedThisWindow, lastCreatedTime);
       cursor = undefined;
       createdTimeCursor = lastCreatedTime.toISOString();
       hasMore = true;
