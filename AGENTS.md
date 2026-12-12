@@ -90,4 +90,4 @@ Rules live in `eslint.config.mjs` (`tseslint.configs.recommendedTypeChecked` + `
 - No TypeScript `enum` -- use `as const` arrays and derive types (`type Thing = (typeof THING)[number]`).
 - No `.js` extensions in import/export paths.
 - Avoid `any` (use `unknown` when the type is truly unknown) and `!` non-null assertions.
-- Don't upgrade `@astrojs/starlight` in `docs/` without recomputing the CSP script hashes in `docs/astro.config.mjs` (see `docs/AGENTS.md`).
+- Don't upgrade `@astrojs/starlight` in `docs/` without a docs build (`bun run docs:build`). The build fails when a CSP script hash in `docs/astro.config.mjs` is stale (see `docs/AGENTS.md`).

@@ -30,6 +30,8 @@ export const commentAttachmentSchema = z.object({
 });
 
 /**
+ * A file that is attached to a comment. The file URL is temporary.
+ *
  * @category Comments
  */
 export type CommentAttachment = z.infer<typeof commentAttachmentSchema>;
@@ -50,11 +52,15 @@ export const commentDisplayNameSchema = z.union([
 ]);
 
 /**
+ * The author name that Notion shows on a comment. It is a user name or a custom name.
+ *
  * @category Comments
  */
 export type CommentDisplayName = z.infer<typeof commentDisplayNameSchema>;
 
 /**
+ * A comment object. Comments with the same `discussion_id` are in one discussion.
+ *
  * @category Comments
  */
 export const commentSchema = z.object({
@@ -73,6 +79,8 @@ export const commentSchema = z.object({
 });
 
 /**
+ * A comment object, as Notion returns it.
+ *
  * @category Comments
  */
 export type NotionComment = z.infer<typeof commentSchema>;

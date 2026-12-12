@@ -78,6 +78,8 @@ export const CODE_BLOCK_LANGUAGES = [
 ] as const;
 
 /**
+ * The language of a code block: one of {@link CODE_BLOCK_LANGUAGES}.
+ *
  * @category Blocks
  */
 export type CodeBlockLanguage = (typeof CODE_BLOCK_LANGUAGES)[number];

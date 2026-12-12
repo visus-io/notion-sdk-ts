@@ -51,6 +51,9 @@ const agentParentSchema = z.object({
 });
 
 /**
+ * The parent of an object. `type` names the kind of parent: a database, a data source, a page,
+ * the workspace, a block, or an agent.
+ *
  * @category Shared Types
  */
 export const parentSchema = z.discriminatedUnion('type', [
@@ -63,30 +66,44 @@ export const parentSchema = z.discriminatedUnion('type', [
 ]);
 
 /**
+ * The parent of an object. Check `type` to narrow it.
+ *
  * @category Shared Types
  */
 export type NotionParent = z.infer<typeof parentSchema>;
 /**
+ * A parent that is a database.
+ *
  * @category Shared Types
  */
 export type DatabaseParent = z.infer<typeof databaseParentSchema>;
 /**
+ * A parent that is a data source. It also holds the ID of the database.
+ *
  * @category Shared Types
  */
 export type DataSourceParent = z.infer<typeof dataSourceParentSchema>;
 /**
+ * A parent that is a page.
+ *
  * @category Shared Types
  */
 export type PageParent = z.infer<typeof pageParentSchema>;
 /**
+ * A parent that is the workspace. The object is at the top level.
+ *
  * @category Shared Types
  */
 export type WorkspaceParent = z.infer<typeof workspaceParentSchema>;
 /**
+ * A parent that is a block.
+ *
  * @category Shared Types
  */
 export type BlockParent = z.infer<typeof blockParentSchema>;
 /**
+ * A parent that is an agent.
+ *
  * @category Shared Types
  */
 export type AgentParent = z.infer<typeof agentParentSchema>;

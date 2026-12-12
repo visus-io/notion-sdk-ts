@@ -45,6 +45,41 @@ describe('CommentsAPI integration', () => {
     });
   });
 
+  describe('retrieve', () => {
+    const commentId = '323e4567-e89b-12d3-a456-426614174000';
+
+    it('should retrieve a comment over the network', async () => {
+      server.use(
+        http.get(`${NOTION_TEST_BASE_URL}/v1/comments/${commentId}`, () =>
+          HttpResponse.json(buildCommentResponse({ id: commentId })),
+        ),
+      );
+
+      const result = await notion.comments.retrieve(commentId);
+
+      expect(result).toBeInstanceOf(Comment);
+      expect(result.id).toBe(commentId);
+    });
+
+    it('should throw a NotionAPIError with isNotFound() for an unknown comment', async () => {
+      server.use(
+        http.get(`${NOTION_TEST_BASE_URL}/v1/comments/${commentId}`, () =>
+          HttpResponse.json(buildErrorBody(404, 'object_not_found', 'Could not find comment'), {
+            status: 404,
+          }),
+        ),
+      );
+
+      try {
+        await notion.comments.retrieve(commentId);
+        expect.unreachable('Should have thrown');
+      } catch (error) {
+        expect(error).toBeInstanceOf(NotionAPIError);
+        expect((error as NotionAPIError).isNotFound()).toBe(true);
+      }
+    });
+  });
+
   describe('create', () => {
     it('should create a comment on a page', async () => {
       server.use(

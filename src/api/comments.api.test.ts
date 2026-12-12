@@ -84,6 +84,22 @@ describe('CommentsAPI', () => {
     });
   });
 
+  describe('retrieve', () => {
+    it('should retrieve a comment by ID', async () => {
+      vi.mocked(mockClient.request).mockResolvedValue(mockCommentResponse);
+
+      const result = await commentsAPI.retrieve(mockCommentResponse.id);
+
+      expect(mockClient.request).toHaveBeenCalledWith({
+        method: 'GET',
+        path: `/comments/${mockCommentResponse.id}`,
+        query: undefined,
+      });
+      expect(result).toBeInstanceOf(Comment);
+      expect(result.getPlainText()).toBe('This is a comment');
+    });
+  });
+
   describe('create', () => {
     it('should create a comment on a page', async () => {
       vi.mocked(mockClient.request).mockResolvedValue(mockCommentResponse);

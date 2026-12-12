@@ -25,6 +25,8 @@ export const NOTION_COLORS = [
 ] as const;
 
 /**
+ * A text color or a background color: one of {@link NOTION_COLORS}.
+ *
  * @category Shared Types
  */
 export type NotionColor = (typeof NOTION_COLORS)[number];

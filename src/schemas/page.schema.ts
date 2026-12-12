@@ -14,10 +14,13 @@ import { userSchema } from './user.schema';
  *
  * Notion API reference:
  * https://developers.notion.com/reference/page
+ */
+
+/**
+ * A page object. `properties` holds the property values. It does not contain the page content.
  *
  * @category Pages
  */
-
 export const pageSchema = z.object({
   object: z.literal('page'),
   id: z.uuid(),
@@ -38,6 +41,8 @@ export const pageSchema = z.object({
 });
 
 /**
+ * A page object, as Notion returns it. It does not contain the page content.
+ *
  * @category Pages
  */
 export type NotionPage = z.infer<typeof pageSchema>;

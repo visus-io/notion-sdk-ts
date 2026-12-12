@@ -27,7 +27,7 @@ Initialize the Notion client with configuration options:
 import { Notion } from '@visus-io/notion-sdk-ts';
 
 const notion = new Notion({
-  auth: process.env.NOTION_TOKEN, // Required
+  auth: process.env.NOTION_TOKEN, // Omit it only to call oauth.token()
   // All other options are optional
 });
 ```
@@ -180,7 +180,7 @@ try {
   await notion.pages.retrieve('page-id');
 } catch (error) {
   if (error instanceof NotionRequestTimeoutError) {
-    console.error('Request timed out after', error.message);
+    console.error(error.message); // "Request timed out after 60000ms"
   }
 }
 ```
@@ -273,7 +273,7 @@ try {
   if (error instanceof NotionAPIError && error.isRateLimited()) {
     console.error('Rate limited after retries');
     console.error('Reason:', error.rateLimitReason);
-    console.error('Retry after:', error.message);
+    console.error('Retry after (ms):', error.retryAfterMs);
   }
 }
 ```
@@ -300,7 +300,6 @@ A custom `fetch` implementation is useful for these cases:
 
 - Custom logging or telemetry
 - A different HTTP client
-- Proxy support
 - Tests with mock data
 
 ```typescript
@@ -317,21 +316,26 @@ const notion = new Notion({
 
 ### Proxy Support Example
 
-```typescript
-import { HttpsProxyAgent } from 'https-proxy-agent';
+In Node.js, install the `undici` package. Then set a proxy for the built-in `fetch`:
 
-const proxyAgent = new HttpsProxyAgent('http://proxy.example.com:8080');
+```typescript
+import { ProxyAgent, setGlobalDispatcher } from 'undici';
+
+// This applies to each `fetch` call in the process
+setGlobalDispatcher(new ProxyAgent('http://proxy.example.com:8080'));
 
 const notion = new Notion({
   auth: process.env.NOTION_TOKEN,
-  fetch: (url, init) => fetch(url, { ...init, agent: proxyAgent }),
 });
 ```
+
+> **Note:** The built-in `fetch` ignores the `agent` option. A request with an `agent`, for example
+> from `https-proxy-agent`, does not use the proxy.
 
 ### Mock Fetch for Testing
 
 ```typescript
-const mockFetch = async (url: string, init?: RequestInit) => {
+const mockFetch: typeof fetch = async () => {
   return new Response(JSON.stringify({ id: 'test-id' }), {
     status: 200,
     headers: { 'Content-Type': 'application/json' },
@@ -387,8 +391,8 @@ import { config } from 'dotenv';
 config(); // Load .env
 
 const notion = new Notion({
-  // Required
-  auth: process.env.NOTION_TOKEN!,
+  // Integration token
+  auth: process.env.NOTION_TOKEN,
 
   // API Configuration
   baseUrl: 'https://api.notion.com', // Default
@@ -419,7 +423,7 @@ Configure the client differently for each environment:
 const isProduction = process.env.NODE_ENV === 'production';
 
 const notion = new Notion({
-  auth: process.env.NOTION_TOKEN!,
+  auth: process.env.NOTION_TOKEN,
   timeoutMs: isProduction ? 60_000 : 10_000, // Use a shorter timeout for development
   maxRetries: isProduction ? 3 : 0, // Skip retries in development for faster feedback
   fetch: isProduction

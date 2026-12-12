@@ -38,20 +38,22 @@ data.
 | Relation pages                              | 100 pages                      | `prop.relation()`                                                                                                |
 | People users                                | 100 users                      | `prop.people()`                                                                                                  |
 | Comment attachments                         | 3 files                        | `comments.create()`                                                                                              |
-| `filter_properties`                         | 100 items                      | `pages.retrieve()`, `databases.retrieve/query()`, `dataSources.retrieve/query()`, `search.query()`               |
+| `filter_properties`                         | 100 items                      | `pages.retrieve()`, `dataSources.retrieve/query()`, `search.query()`, `blocks.retrieve()`                        |
 | Session `message`, `prompt_context`         | 10,000 chars                   | `sessions.send()`, `sessions.stream()`                                                                           |
 | Session `metadata`                          | 20 keys, 2,000 chars per value | `sessions.send()`, `sessions.stream()`                                                                           |
 | Session `attachments`                       | 100 items                      | `sessions.send()`, `sessions.stream()`                                                                           |
 | Session `actions`, agent batch `operations` | 1 to 100 items                 | `sessions.send()`, `sessions.stream()`, `agents.batch()`                                                         |
 | Agent and session query `query`             | 2,000 chars                    | `agents.query()`, `sessions.query()`                                                                             |
 | Agent and session query `sorts`             | 1 or 2 items                   | `agents.query()`, `sessions.query()`, `sessions.events.query()`                                                  |
+| Meeting note `title`                        | 2,000 chars                    | `blocks.meetingNotes.create()`                                                                                   |
+| File upload `number_of_parts`               | 1 to 10,000                    | `fileUploads.initiate()`                                                                                         |
 | Skill archive                               | 20 MiB                         | `skills.upload()`                                                                                                |
 
 ---
 
 ## LIMITS Constants
 
-The SDK exports all limits for reference:
+The SDK exports all limits in one constant:
 
 ```typescript
 import { LIMITS } from '@visus-io/notion-sdk-ts';
@@ -65,7 +67,16 @@ console.log(LIMITS.ARRAY_ELEMENTS); // 100
 console.log(LIMITS.COMMENT_ATTACHMENTS); // 3
 console.log(LIMITS.SESSION_MESSAGE); // 10000
 console.log(LIMITS.SESSION_METADATA_KEYS); // 20
+console.log(LIMITS.MEETING_NOTE_TITLE); // 2000
+console.log(LIMITS.FILE_UPLOAD_PART_BYTES); // 20971520
+console.log(LIMITS.FILE_UPLOAD_PARTS); // 10000
+console.log(LIMITS.PAYLOAD_BLOCKS); // 1000
+console.log(LIMITS.PAYLOAD_SIZE_BYTES); // 512000
 ```
+
+> **Note:** The SDK does not enforce `PAYLOAD_BLOCKS` and `PAYLOAD_SIZE_BYTES`. Notion returns an
+> error when a request exceeds one of these limits. Use the constants to check large requests
+> yourself.
 
 ---
 
@@ -83,7 +94,7 @@ try {
 } catch (error) {
   if (error instanceof NotionValidationError) {
     console.error(error.message);
-    // "Rich text content exceeds maximum length of 2000 characters"
+    // "Rich text content exceeds the 2000-character limit (got 3000)"
   }
 }
 
@@ -325,9 +336,12 @@ function validateBeforeCreate(text: string, blocks: any[]) {
 // Use before making API calls
 try {
   validateBeforeCreate(myText, myBlocks);
-  await notion.pages.create({/* ... */});
+  await notion.pages.create({
+    parent: { page_id: 'parent-id' },
+    children: myBlocks,
+  });
 } catch (error) {
-  console.error('Validation failed:', error.message);
+  console.error('Validation failed:', error);
 }
 ```
 

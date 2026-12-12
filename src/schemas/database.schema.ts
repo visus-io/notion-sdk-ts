@@ -29,6 +29,8 @@ export const dataSourceRefSchema = z.object({
 });
 
 /**
+ * The ID and the name of a data source in a database response.
+ *
  * @category Databases & Data Sources
  */
 export type DataSourceRef = z.infer<typeof dataSourceRefSchema>;
@@ -44,11 +46,15 @@ export type DataSourceRef = z.infer<typeof dataSourceRefSchema>;
 export const DATABASE_TYPES = ['tasks', 'projects', 'skills'] as const;
 
 /**
+ * A canonical database type: one of {@link DATABASE_TYPES}.
+ *
  * @category Databases & Data Sources
  */
 export type DatabaseType = (typeof DATABASE_TYPES)[number];
 
 /**
+ * A database object. `data_sources` lists the data sources that the database contains.
+ *
  * @category Databases & Data Sources
  */
 export const databaseSchema = z.object({
@@ -75,6 +81,8 @@ export const databaseSchema = z.object({
 });
 
 /**
+ * A database object, as Notion returns it.
+ *
  * @category Databases & Data Sources
  */
 export type NotionDatabase = z.infer<typeof databaseSchema>;

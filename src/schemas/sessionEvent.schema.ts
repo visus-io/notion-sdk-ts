@@ -13,6 +13,8 @@ import { requiredActionSchema, sessionErrorSchema, sessionStatusSchema } from '.
  */
 
 /**
+ * The session event types that this SDK knows. Notion can add new types.
+ *
  * @category Agents
  */
 export const SESSION_EVENT_TYPES = [
@@ -24,6 +26,8 @@ export const SESSION_EVENT_TYPES = [
   'session.status',
 ] as const;
 /**
+ * A session event type that this SDK knows: one of {@link SESSION_EVENT_TYPES}.
+ *
  * @category Agents
  */
 export type SessionEventType = (typeof SESSION_EVENT_TYPES)[number];
@@ -78,6 +82,8 @@ export const sessionEventContentSchema = z.union([
   unknownContentSchema,
 ]);
 /**
+ * One content item of a message event: text, a file, or an unknown type.
+ *
  * @category Agents
  */
 export type SessionEventContent = z.infer<typeof sessionEventContentSchema>;
@@ -169,6 +175,8 @@ const unknownSessionEventSchema = z
  */
 export const sessionEventSchema = z.union([knownSessionEventSchema, unknownSessionEventSchema]);
 /**
+ * One event in the history of a session. Check `type` to narrow it.
+ *
  * @category Agents
  */
 export type SessionEvent = z.infer<typeof sessionEventSchema>;

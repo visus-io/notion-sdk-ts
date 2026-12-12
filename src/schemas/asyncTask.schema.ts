@@ -10,10 +10,13 @@ import { notionDateStringSchema, openEnumSchema } from './shared.schema';
  *
  * Notion API reference:
  * https://developers.notion.com/reference/retrieve-async-task
+ */
+
+/**
+ * The statuses of an async task. `succeeded` and `failed` are terminal.
  *
  * @category Async Tasks
  */
-
 export const ASYNC_TASK_STATUSES = [
   'queued',
   'running',
@@ -22,6 +25,8 @@ export const ASYNC_TASK_STATUSES = [
   'failed',
 ] as const;
 /**
+ * The status of an async task: one of {@link ASYNC_TASK_STATUSES}.
+ *
  * @category Async Tasks
  */
 export type AsyncTaskStatus = (typeof ASYNC_TASK_STATUSES)[number];
@@ -50,6 +55,9 @@ const asyncTaskErrorSchema = z.object({
 });
 
 /**
+ * An async task. Only a `succeeded` task can have a `result`. Only a `failed` task can have an
+ * `error`.
+ *
  * @category Async Tasks
  */
 export const asyncTaskSchema = z.object({
@@ -68,6 +76,8 @@ export const asyncTaskSchema = z.object({
   error: asyncTaskErrorSchema.optional(),
 });
 /**
+ * An async task object, as Notion returns it.
+ *
  * @category Async Tasks
  */
 export type NotionAsyncTask = z.infer<typeof asyncTaskSchema>;

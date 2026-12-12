@@ -48,6 +48,8 @@ export const syncHealthSchema = z.looseObject({
 });
 
 /**
+ * The health of the external sync of a data source.
+ *
  * @category Databases & Data Sources
  */
 export type SyncHealth = z.infer<typeof syncHealthSchema>;
@@ -88,6 +90,8 @@ export const syncMetadataSchema = z.looseObject({
 });
 
 /**
+ * Read-only data about the external sync of a data source.
+ *
  * @category Databases & Data Sources
  */
 export type SyncMetadata = z.infer<typeof syncMetadataSchema>;

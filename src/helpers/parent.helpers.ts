@@ -81,24 +81,24 @@ function blockParent(blockId: string): { block_id: string } {
  *
  * @example
  * ```ts
- * import { parent } from '@visus-io/notion-sdk-ts';
+ * import { parent, prop, richText } from '@visus-io/notion-sdk-ts';
  *
- * // Create a page in a database
+ * // Create a page in a data source
  * notion.pages.create({
- *   parent: parent.database('db-id'),
- *   properties: { ... },
+ *   parent: parent.dataSource('data-source-id', 'database-id'),
+ *   properties: { Name: prop.title('New Task') },
  * });
  *
  * // Create a database under a page
  * notion.databases.create({
  *   parent: parent.page('page-id'),
- *   properties: { ... },
+ *   initial_data_source: { properties: { Name: { title: {} } } },
  * });
  *
  * // Create a comment on a block
  * notion.comments.create({
  *   parent: parent.block('block-id'),
- *   rich_text: [...],
+ *   rich_text: richText('Looks good').build(),
  * });
  * ```
  *

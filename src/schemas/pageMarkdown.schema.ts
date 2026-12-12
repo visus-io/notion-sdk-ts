@@ -26,6 +26,8 @@ import { asyncTaskSchema } from './asyncTask.schema';
 export const MARKDOWN_VERSIONS = ['v2'] as const;
 
 /**
+ * A Markdown syntax version: one of {@link MARKDOWN_VERSIONS}.
+ *
  * @category Pages
  */
 export type MarkdownVersion = (typeof MARKDOWN_VERSIONS)[number];
@@ -45,10 +47,17 @@ export const pageMarkdownWarningSchema = z.looseObject({
   message: z.string().trim().optional(),
 });
 /**
+ * A warning from a markdown write. Notion already applied the write.
+ *
  * @category Pages
  */
 export type PageMarkdownWarning = z.infer<typeof pageMarkdownWarningSchema>;
 
+/**
+ * The markdown content of a page, as the page markdown endpoints return it.
+ *
+ * @category Pages
+ */
 export const pageMarkdownSchema = z.object({
   object: z.literal('page_markdown'),
   id: z.uuid(),
@@ -63,6 +72,8 @@ export const pageMarkdownSchema = z.object({
   warnings: z.array(pageMarkdownWarningSchema).optional(),
 });
 /**
+ * The markdown content of a page. `truncated` shows whether the content is incomplete.
+ *
  * @category Pages
  */
 export type PageMarkdown = z.infer<typeof pageMarkdownSchema>;
@@ -81,6 +92,9 @@ export const markdownContentResponseSchema = z.discriminatedUnion('object', [
   asyncTaskSchema,
 ]);
 /**
+ * The response of a markdown write: the new page markdown, or an async task. Check `object` to
+ * find which one it is.
+ *
  * @category Pages
  */
 export type MarkdownContentResponse = z.infer<typeof markdownContentResponseSchema>;

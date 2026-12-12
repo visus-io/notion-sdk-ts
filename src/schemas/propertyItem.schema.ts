@@ -30,6 +30,8 @@ export const propertyItemSchema = z.looseObject({
   people: peopleEntrySchema.optional(),
 });
 /**
+ * One item of a page property. The key with the same name as `type` holds the value.
+ *
  * @category Page Properties
  */
 export type PropertyItem = z.infer<typeof propertyItemSchema>;
@@ -48,6 +50,8 @@ export const propertyItemListSchema = paginatedListSchema(propertyItemSchema).ex
   }),
 });
 /**
+ * One page of the items of a page property.
+ *
  * @category Page Properties
  */
 export type PropertyItemList = z.infer<typeof propertyItemListSchema>;
@@ -59,6 +63,8 @@ export type PropertyItemList = z.infer<typeof propertyItemListSchema>;
  */
 export const propertyItemResponseSchema = z.union([propertyItemSchema, propertyItemListSchema]);
 /**
+ * The response of a property item request. Check `object` to find if it is one item or a list.
+ *
  * @category Page Properties
  */
 export type PropertyItemResponse = z.infer<typeof propertyItemResponseSchema>;

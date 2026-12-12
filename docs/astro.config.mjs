@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import starlightTypeDoc from 'starlight-typedoc';
+import { cspCheck } from './src/integrations/cspCheck.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const srcDir = path.resolve(here, '../src');
@@ -137,22 +138,21 @@ function apiReferenceSidebar() {
 
 export default defineConfig({
   site: 'https://nts.projects.visus.io',
+  // Load each stylesheet from a file, which `style-src 'self'` allows. Astro does not hash all
+  // of the styles that it puts inline, so the CSP blocks some of them.
+  build: { inlineStylesheets: 'never' },
   security: {
     csp: {
-      // Starlight ships these scripts with `is:inline`, so Astro's CSP feature can't see or
-      // hash their content automatically -- they're allowlisted here by hash instead. Recompute
-      // by scanning `docs/dist/**/*.html` for `script-src` violations after a Starlight upgrade.
+      // Starlight ships these scripts with `is:inline`, so Astro cannot hash them. Allow them by
+      // hash here. The `cspCheck()` integration fails the build when a hash is missing. See
+      // `docs/AGENTS.md`.
       scriptDirective: {
         hashes: [
-          'sha256-VWo5Wp4aqSj6nSgMpeAp9cKieaoIfwFUAunAVugI5gA=',
+          'sha256-CucRf0bf0xYD/oKdMuRRn1yhi9AJeUlkP4LSbkp47Ls=',
+          'sha256-yiTapURQAzVYqJIJXL03Gepg/022hHZUVvS4f8isCN8=',
           'sha256-f/zAUE74ucc3JYp4r4QQvkJofoQdkOIhHYK+jeZ6eko=',
-          'sha256-GkZBRnvSuhtx/cvzvukVkX2JJZW+DdPlVr7BX8Tefqo=',
           'sha256-wX2yOADeV+NMngflD5uYi3vl50SHC4sfM1EmylVjlX4=',
           'sha256-7eCV4jtsr4t4knb3c4FCRPeu7GGZeOUGE3XvWix0XOQ=',
-          'sha256-nVO98WGdJA5yup1/MAdukGqUlS6Psuf7JJFF5ikWqbQ=',
-          'sha256-hP48sUywTAXyg22qvpdOC/cYIA8MfPdKEbPC/mvGk4M=',
-          'sha256-VgrgcKBvIM3XpiLJ6fEv1Vy6YHBwlKLkYtFdfBMouTo=',
-          'sha256-Ea413tp1wK4s9fLz1jrJ/IHfcyY4cAWxjvgazyc+2N0=',
         ],
         // Pagefind powers site search and instantiates WebAssembly, which CSP gates
         // behind `script-src`. Without this the search index fails to load.
@@ -202,5 +202,6 @@ export default defineConfig({
         apiReferenceSidebar(),
       ],
     }),
+    cspCheck(),
   ],
 });

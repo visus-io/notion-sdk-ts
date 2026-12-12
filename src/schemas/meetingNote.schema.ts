@@ -21,6 +21,8 @@ export const meetingNoteBlockSchema = blockSchema.extend({
   parent: parentSchema.optional(),
 });
 /**
+ * The `meeting_notes` block in a meeting-note response. It can be without a `parent`.
+ *
  * @category Pages
  */
 export type MeetingNoteBlock = z.infer<typeof meetingNoteBlockSchema>;
@@ -37,6 +39,8 @@ export const createMeetingNoteResponseSchema = z.object({
   created: z.boolean(),
 });
 /**
+ * The response of a request to create a meeting note.
+ *
  * @category Pages
  */
 export type CreateMeetingNoteResponse = z.infer<typeof createMeetingNoteResponseSchema>;
@@ -53,6 +57,8 @@ export const updateMeetingNoteResponseSchema = z.object({
   other_meeting_note_ids: z.array(z.uuid()),
 });
 /**
+ * The response of a request to update a meeting note.
+ *
  * @category Pages
  */
 export type UpdateMeetingNoteResponse = z.infer<typeof updateMeetingNoteResponseSchema>;

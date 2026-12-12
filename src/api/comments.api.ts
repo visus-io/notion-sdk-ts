@@ -104,7 +104,7 @@ export class CommentsAPI extends BaseAPI<NotionComment, Comment> {
    * @param params - Pagination parameters
    * @returns Paginated list of comments
    *
-   * @see https://developers.notion.com/reference/retrieve-a-comment-list
+   * @see https://developers.notion.com/reference/list-comments
    */
   async list(parentId: string, params?: PaginationParameters): Promise<PaginatedList<Comment>> {
     const query: Record<string, string> = {
@@ -113,6 +113,18 @@ export class CommentsAPI extends BaseAPI<NotionComment, Comment> {
     };
 
     return this.listResources('/comments', query);
+  }
+
+  /**
+   * Retrieve a comment by ID.
+   *
+   * @param commentId - The ID of the comment to retrieve
+   * @returns The comment wrapped in a Comment model
+   *
+   * @see https://developers.notion.com/reference/retrieve-comment
+   */
+  async retrieve(commentId: string): Promise<Comment> {
+    return this.retrieveResource(`/comments/${commentId}`);
   }
 
   /**

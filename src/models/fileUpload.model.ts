@@ -1,5 +1,5 @@
 import { BaseModel, type TRUSTED } from './base.model';
-import { fileUploadSchema, type NotionFileUpload } from '../schemas';
+import { type FileImportResult, fileUploadSchema, type NotionFileUpload } from '../schemas';
 
 /**
  * FileUpload model class with helper methods.
@@ -47,9 +47,9 @@ export class FileUpload extends BaseModel<NotionFileUpload> {
   }
 
   /**
-   * Returns the filename.
+   * Returns the filename (or null if not set).
    */
-  get filename(): string {
+  get filename(): string | null {
     return this.data.filename;
   }
 
@@ -68,23 +68,23 @@ export class FileUpload extends BaseModel<NotionFileUpload> {
   }
 
   /**
-   * Returns the URL to upload the file.
+   * Returns the URL to upload the file. Only a pending upload has this URL.
    */
-  get uploadUrl(): string {
+  get uploadUrl(): string | undefined {
     return this.data.upload_url;
   }
 
   /**
-   * Returns the URL to complete the upload.
+   * Returns the URL to complete the upload. Only a pending multi-part upload has this URL.
    */
-  get completeUrl(): string {
+  get completeUrl(): string | undefined {
     return this.data.complete_url;
   }
 
   /**
-   * Returns the file import result.
+   * Returns the file import result. Only an import from an external URL has this result.
    */
-  get fileImportResult(): string {
+  get fileImportResult(): FileImportResult | undefined {
     return this.data.file_import_result;
   }
 

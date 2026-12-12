@@ -38,6 +38,8 @@ const externalFileSchema = z.object({
 });
 
 /**
+ * A file object: a file that Notion hosts, an API upload, or an external URL.
+ *
  * @category File Uploads
  */
 export const fileSchema = z.discriminatedUnion('type', [
@@ -47,18 +49,26 @@ export const fileSchema = z.discriminatedUnion('type', [
 ]);
 
 /**
+ * A file object: {@link NotionHostedFile}, {@link UploadedFile}, or {@link ExternalFile}.
+ *
  * @category File Uploads
  */
 export type NotionFile = z.infer<typeof fileSchema>;
 /**
+ * A file that Notion hosts. Its URL is temporary and expires at `expiry_time`.
+ *
  * @category File Uploads
  */
 export type NotionHostedFile = z.infer<typeof notionFileSchema>;
 /**
+ * A reference to a file upload, by its ID.
+ *
  * @category File Uploads
  */
 export type UploadedFile = z.infer<typeof fileUploadSchema>;
 /**
+ * A file that is available at an external URL. Notion does not host it.
+ *
  * @category File Uploads
  */
 export type ExternalFile = z.infer<typeof externalFileSchema>;

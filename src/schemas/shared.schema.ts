@@ -52,6 +52,8 @@ export function openEnumSchema<const T extends readonly [string, ...string[]]>(
 export const NOTIFICATION_MODES = ['default', 'silent'] as const;
 
 /**
+ * The notification mode of a write request: one of {@link NOTIFICATION_MODES}.
+ *
  * @category Shared Types
  */
 export type NotificationMode = (typeof NOTIFICATION_MODES)[number];

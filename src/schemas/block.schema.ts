@@ -36,6 +36,8 @@ export const blockPositionSchema = z.discriminatedUnion('type', [
 ]);
 
 /**
+ * The position of new child blocks: at the start, at the end, or after a specified block.
+ *
  * @category Blocks
  */
 export type BlockPosition = z.infer<typeof blockPositionSchema>;
@@ -86,6 +88,9 @@ export const MEETING_NOTE_STATUSES = [
 ] as const;
 
 /**
+ * The status of a meeting-notes block. It is one of {@link MEETING_NOTE_STATUSES}, or a status
+ * that Notion adds later.
+ *
  * @category Blocks
  */
 export type MeetingNoteStatus = OpenEnum<(typeof MEETING_NOTE_STATUSES)[number]>;
@@ -99,6 +104,9 @@ const mergedCellSchema = z.object({
 });
 
 /**
+ * A block object. `type` names the block type. The key with the same name holds the block
+ * content.
+ *
  * @category Blocks
  */
 export const blockSchema = z.object({
@@ -378,6 +386,8 @@ export const blockSchema = z.object({
 });
 
 /**
+ * A block object, as Notion returns it.
+ *
  * @category Blocks
  */
 export type NotionBlock = z.infer<typeof blockSchema>;

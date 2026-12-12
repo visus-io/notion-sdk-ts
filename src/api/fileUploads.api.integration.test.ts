@@ -56,6 +56,71 @@ describe('FileUploadsAPI integration', () => {
     });
   });
 
+  describe('multi-part and external URL uploads', () => {
+    it('should send each part and then complete the upload', async () => {
+      const parts: (string | null)[] = [];
+      server.use(
+        http.post(`${NOTION_TEST_BASE_URL}/v1/file_uploads`, async ({ request }) => {
+          expect(await request.json()).toEqual({
+            mode: 'multi_part',
+            filename: 'movie.mp4',
+            number_of_parts: 2,
+          });
+          return HttpResponse.json(
+            buildFileUploadResponse({
+              id: fileUploadId,
+              upload_url: uploadUrl,
+              complete_url: completeUrl,
+            }),
+          );
+        }),
+        http.post(uploadUrl, async ({ request }) => {
+          parts.push((await request.formData()).get('part_number') as string | null);
+          return new HttpResponse(null, { status: 200 });
+        }),
+        http.post(completeUrl, () =>
+          HttpResponse.json(buildFileUploadResponse({ id: fileUploadId, status: 'uploaded' })),
+        ),
+      );
+
+      const upload = await notion.fileUploads.initiate({
+        mode: 'multi_part',
+        filename: 'movie.mp4',
+        number_of_parts: 2,
+      });
+      await notion.fileUploads.upload(uploadUrl, Buffer.from('a'), 'video/mp4', 1);
+      await notion.fileUploads.upload(uploadUrl, Buffer.from('b'), 'video/mp4', 2);
+      const result = await notion.fileUploads.complete(upload.completeUrl ?? '');
+
+      expect(parts).toEqual(['1', '2']);
+      expect(result.isUploaded()).toBe(true);
+    });
+
+    it('should start an import from an external URL', async () => {
+      const {
+        upload_url: _uploadUrl,
+        complete_url: _completeUrl,
+        ...pending
+      } = buildFileUploadResponse({ id: fileUploadId });
+      const options = {
+        mode: 'external_url' as const,
+        filename: 'image.png',
+        external_url: 'https://example.com/image.png',
+      };
+      server.use(
+        http.post(`${NOTION_TEST_BASE_URL}/v1/file_uploads`, async ({ request }) => {
+          expect(await request.json()).toEqual(options);
+          return HttpResponse.json(pending);
+        }),
+      );
+
+      const result = await notion.fileUploads.initiate(options);
+
+      expect(result.isPending()).toBe(true);
+      expect(result.uploadUrl).toBeUndefined();
+    });
+  });
+
   describe('retrieve', () => {
     it('should retrieve the current status of a file upload', async () => {
       server.use(
@@ -71,7 +136,64 @@ describe('FileUploadsAPI integration', () => {
     });
   });
 
+  describe('list', () => {
+    it('should list file uploads in each state and send the query parameters', async () => {
+      const {
+        upload_url: _uploadUrl,
+        complete_url: _completeUrl,
+        ...sent
+      } = buildFileUploadResponse({ status: 'uploaded', expiry_time: null });
+
+      server.use(
+        http.get(`${NOTION_TEST_BASE_URL}/v1/file_uploads`, ({ request }) => {
+          const { searchParams } = new URL(request.url);
+          expect(Object.fromEntries(searchParams)).toEqual({ status: 'uploaded', page_size: '2' });
+          return HttpResponse.json({
+            object: 'list',
+            results: [sent, { ...sent, filename: null }],
+            next_cursor: fileUploadId,
+            has_more: true,
+            type: 'file_upload',
+            file_upload: {},
+          });
+        }),
+      );
+
+      const result = await notion.fileUploads.list({ status: 'uploaded', page_size: 2 });
+
+      expect(result.results).toHaveLength(2);
+      expect(result.results[0]).toBeInstanceOf(FileUpload);
+      expect(result.results[0].uploadUrl).toBeUndefined();
+      expect(result.results[1].filename).toBeNull();
+      expect(result.next_cursor).toBe(fileUploadId);
+    });
+  });
+
   describe('uploadFile', () => {
+    it('should upload a single-part file, which has no complete URL', async () => {
+      const { complete_url: _completeUrl, ...created } = buildFileUploadResponse({
+        id: fileUploadId,
+        upload_url: uploadUrl,
+      });
+      const { upload_url: _uploadUrl, ...sent } = created;
+
+      server.use(
+        http.post(`${NOTION_TEST_BASE_URL}/v1/file_uploads`, () => HttpResponse.json(created)),
+        http.post(uploadUrl, () => new HttpResponse(null, { status: 200 })),
+        http.get(`${NOTION_TEST_BASE_URL}/v1/file_uploads/${fileUploadId}`, () =>
+          HttpResponse.json({ ...sent, status: 'uploaded' }),
+        ),
+      );
+
+      const result = await notion.fileUploads.uploadFile(
+        'report.pdf',
+        Buffer.from('x'),
+        'application/pdf',
+      );
+
+      expect(result.isUploaded()).toBe(true);
+    });
+
     it('should drive the full initiate -> upload -> complete flow', async () => {
       let uploadedText: string | undefined;
       let uploadAuthHeader: string | null = null;

@@ -12,7 +12,7 @@ import { fileSchema } from './file.schema';
  * callout blocks.
  *
  * Notion API reference:
- * https://developers.notion.com/reference/emoji-object
+ * https://developers.notion.com/reference/emoji-and-icon
  */
 
 /** Colors available for native (icon-picker) icons.
@@ -33,6 +33,8 @@ export const NATIVE_ICON_COLORS = [
 ] as const;
 
 /**
+ * The color of a native icon: one of {@link NATIVE_ICON_COLORS}.
+ *
  * @category Custom Emoji & Icons
  */
 export type NativeIconColor = (typeof NATIVE_ICON_COLORS)[number];
@@ -50,6 +52,8 @@ export const nativeIconSchema = z.object({
 });
 
 /**
+ * An icon from the Notion icon picker, by its name.
+ *
  * @category Custom Emoji & Icons
  */
 export type NativeIcon = z.infer<typeof nativeIconSchema>;
@@ -68,6 +72,8 @@ export const customEmojiIconSchema = z.object({
 });
 
 /**
+ * An icon that is a custom emoji of the workspace, by its ID.
+ *
  * @category Custom Emoji & Icons
  */
 export type CustomEmojiIcon = z.infer<typeof customEmojiIconSchema>;
@@ -84,6 +90,8 @@ export const iconSchema = z.union([
 ]);
 
 /**
+ * An icon: a file, an emoji, a native icon, or a custom emoji.
+ *
  * @category Custom Emoji & Icons
  */
 export type NotionIcon = z.infer<typeof iconSchema>;

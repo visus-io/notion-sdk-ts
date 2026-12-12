@@ -25,6 +25,7 @@ export type PaginatedListType =
   | 'custom_emoji'
   | 'database'
   | 'data_source'
+  | 'file_upload'
   | 'page'
   | 'page_or_database'
   | 'page_or_data_source'
@@ -43,11 +44,16 @@ export type PaginatedListType =
  */
 export const REQUEST_STATUS_INCOMPLETE_REASONS = ['query_result_limit_reached'] as const;
 /**
+ * The reason for an incomplete query result: one of {@link REQUEST_STATUS_INCOMPLETE_REASONS}.
+ *
  * @category Pagination
  */
 export type RequestStatusIncompleteReason = (typeof REQUEST_STATUS_INCOMPLETE_REASONS)[number];
 
 /**
+ * Whether a list response holds all of the results. `incomplete_reason` is present only when
+ * `type` is `incomplete`.
+ *
  * This schema flags a truncated query even though `has_more` is `false`. For example,
  * data source, view, and meeting-notes queries cap at 10,000 results. Callers that need
  * every row must detect this. Then they must re-query with a narrower filter (see the
@@ -56,10 +62,13 @@ export type RequestStatusIncompleteReason = (typeof REQUEST_STATUS_INCOMPLETE_RE
  * @category Pagination
  */
 export const requestStatusSchema = z.object({
-  type: z.literal('incomplete'),
-  incomplete_reason: z.enum(REQUEST_STATUS_INCOMPLETE_REASONS),
+  type: z.enum(['complete', 'incomplete']),
+  incomplete_reason: z.enum(REQUEST_STATUS_INCOMPLETE_REASONS).optional(),
 });
 /**
+ * Whether a list response holds all of the results. Check `type === 'incomplete'` to find a
+ * truncated result.
+ *
  * @category Pagination
  */
 export type RequestStatus = z.infer<typeof requestStatusSchema>;
@@ -83,6 +92,7 @@ export const paginatedListSchema = <T extends z.ZodType>(resultSchema: T) => {
       'custom_emoji',
       'database',
       'data_source',
+      'file_upload',
       'page',
       'page_or_database',
       'page_or_data_source',
