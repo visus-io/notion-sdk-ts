@@ -149,6 +149,31 @@ function createRichText(content: string): RichTextBuilder {
 }
 
 // ---------------------------------------------------------------------------
+// Input resolution
+// ---------------------------------------------------------------------------
+
+/**
+ * Accepted rich text input: a plain string, a {@link RichTextBuilder}, or
+ * a pre-built `NotionRichText`.
+ *
+ * @category Rich Text
+ */
+export type RichTextInput = string | RichTextBuilder | NotionRichText;
+
+/**
+ * Resolve a {@link RichTextInput} into a `NotionRichText`. The other helper modules share this
+ * function. The barrel does not export it.
+ *
+ * @category Rich Text
+ */
+export function resolveRichText(input: RichTextInput): NotionRichText {
+  if (typeof input === 'string') {
+    return createRichText(input).build();
+  }
+  return input instanceof RichTextBuilder ? input.build() : input;
+}
+
+// ---------------------------------------------------------------------------
 // Static helpers attached to the factory function
 // ---------------------------------------------------------------------------
 
