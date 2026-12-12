@@ -29,6 +29,8 @@ import { BaseAPI } from './base.api';
 
 /**
  * Filter condition for a meeting-notes query.
+ *
+ * @category Blocks
  */
 export interface MeetingNotesQueryFilterCondition {
   property: MeetingNotesQueryProperty;
@@ -37,6 +39,8 @@ export interface MeetingNotesQueryFilterCondition {
 
 /**
  * Filter for a meeting-notes query.
+ *
+ * @category Blocks
  */
 export interface MeetingNotesQueryFilter {
   operator: 'and' | 'or';
@@ -45,6 +49,8 @@ export interface MeetingNotesQueryFilter {
 
 /**
  * Sort configuration for a meeting-notes query.
+ *
+ * @category Blocks
  */
 export interface MeetingNotesQuerySort {
   property: string;
@@ -53,6 +59,8 @@ export interface MeetingNotesQuerySort {
 
 /**
  * Options for querying meeting-notes blocks.
+ *
+ * @category Blocks
  */
 export interface QueryMeetingNotesOptions {
   /** Filter configuration */
@@ -67,6 +75,8 @@ export interface QueryMeetingNotesOptions {
 
 /**
  * Result of a meeting-notes query. No cursor-based pagination -- only `hasMore`.
+ *
+ * @category Blocks
  */
 export interface MeetingNotesQueryResult {
   results: Block[];
@@ -151,6 +161,8 @@ function validateCreateMeetingNote(options: CreateMeetingNoteOptions): void {
 
 /**
  * Options for retrieving a block.
+ *
+ * @category Blocks
  */
 export interface RetrieveBlockOptions {
   /** Filter properties to include in the response */
@@ -159,6 +171,8 @@ export interface RetrieveBlockOptions {
 
 /**
  * Options for appending children to a block.
+ *
+ * @category Blocks
  */
 export interface AppendBlockChildrenOptions {
   /** Array of block objects to append (max 100) */
@@ -173,6 +187,8 @@ export interface AppendBlockChildrenOptions {
 
 /**
  * Response from appending children to a block.
+ *
+ * @category Blocks
  */
 export interface AppendBlockChildrenResponse {
   /** The array of appended block objects */
@@ -187,6 +203,8 @@ export interface AppendBlockChildrenResponse {
 
 /**
  * Options for updating a block.
+ *
+ * @category Blocks
  */
 export interface UpdateBlockOptions {
   /** Block type-specific properties to update (depends on block type) */

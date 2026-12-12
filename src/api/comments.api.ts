@@ -11,15 +11,19 @@ import { LIMITS, NotionValidationError, validateArrayLength } from '../validatio
 import { BaseAPI } from './base.api';
 
 /**
- * Display name for a comment.
+ * The display name to set on a new comment.
+ *
+ * @category Comments
  */
-export type CommentDisplayName =
+export type CreateCommentDisplayName =
   { type: 'integration' } | { type: 'user' } | { type: 'custom'; custom: { name: string } };
 
 /**
- * Comment attachment (file upload reference).
+ * A file to attach to a new comment. Upload the file with `fileUploads` first.
+ *
+ * @category Comments
  */
-export interface CommentAttachment {
+export interface CreateCommentAttachment {
   /** ID of a FileUpload object that has status "uploaded" */
   file_upload_id: string;
 
@@ -29,6 +33,8 @@ export interface CommentAttachment {
 
 /**
  * Options for creating a comment.
+ *
+ * @category Comments
  */
 export interface CreateCommentOptions {
   /** The parent page or block to comment on */
@@ -47,14 +53,16 @@ export interface CreateCommentOptions {
   markdown_version?: MarkdownVersion;
 
   /** File attachments (max 3 allowed) */
-  attachments?: CommentAttachment[];
+  attachments?: CreateCommentAttachment[];
 
   /** Custom display name for the comment */
-  display_name?: CommentDisplayName;
+  display_name?: CreateCommentDisplayName;
 }
 
 /**
  * Options for updating a comment.
+ *
+ * @category Comments
  */
 export interface UpdateCommentOptions {
   /** The comment content as rich text array (max 100 items). Exactly one of `rich_text`/`markdown` must be provided. */

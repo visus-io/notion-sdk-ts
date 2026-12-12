@@ -14,6 +14,8 @@ import { buildFilterPropertiesQuery } from './base.api';
 /**
  * Search filter object type.
  * As of API version 2025-09-03, search returns data sources instead of databases.
+ *
+ * @category Search
  */
 export type SearchFilterObject = 'page' | 'data_source';
 
@@ -22,6 +24,8 @@ export type SearchFilterObject = 'page' | 'data_source';
  *
  * Combine `in_trash` with the object filter (`property`/`value`), or use it alone
  * to list only trashed content.
+ *
+ * @category Search
  */
 export type SearchFilter =
   | {
@@ -41,6 +45,8 @@ export type SearchFilter =
 
 /**
  * Search sort configuration.
+ *
+ * @category Search
  */
 export interface SearchSort {
   /** Sort by timestamp */
@@ -52,6 +58,8 @@ export interface SearchSort {
 
 /**
  * Options for searching.
+ *
+ * @category Search
  */
 export interface SearchOptions extends PaginationParameters {
   /** Search query string */
@@ -76,6 +84,8 @@ export interface SearchOptions extends PaginationParameters {
 /**
  * Search result item (can be a page or data source).
  * As of API version 2025-09-03, search returns data sources instead of databases.
+ *
+ * @category Search
  */
 export type SearchResult = Page | DataSource;
 

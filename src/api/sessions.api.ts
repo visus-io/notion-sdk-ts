@@ -26,6 +26,8 @@ import { BaseAPI, parsePaginatedResponse } from './base.api';
 
 /**
  * A file attachment of a session message. Upload the file with `fileUploads` first.
+ *
+ * @category Agents
  */
 export interface SessionAttachment {
   type?: 'file_upload';
@@ -36,6 +38,8 @@ export interface SessionAttachment {
 /**
  * Options for sending a message. Send `agent_id` to start a new session, or `session_id` to
  * continue a session.
+ *
+ * @category Agents
  */
 export interface SendSessionMessageOptions {
   /** The message text (max 10,000 characters) */
@@ -59,6 +63,8 @@ export interface SendSessionMessageOptions {
 
 /**
  * One answer to a required action.
+ *
+ * @category Agents
  */
 export interface SessionActionSubmission {
   action_id: string;
@@ -67,6 +73,8 @@ export interface SessionActionSubmission {
 
 /**
  * Options for answering the required actions of a `requires_action` session.
+ *
+ * @category Agents
  */
 export interface SubmitSessionActionsOptions {
   /** The session that waits for the actions */
@@ -81,6 +89,8 @@ export interface SubmitSessionActionsOptions {
 
 /**
  * Options for a streamed replay. The stream starts after the committed event `continue_from`.
+ *
+ * @category Agents
  */
 export interface ReplaySessionStreamOptions {
   session_id: string;
@@ -91,16 +101,22 @@ export interface ReplaySessionStreamOptions {
 
 /**
  * Options for `sessions.send()`.
+ *
+ * @category Agents
  */
 export type SendSessionOptions = SendSessionMessageOptions | SubmitSessionActionsOptions;
 
 /**
  * Options for `sessions.stream()`.
+ *
+ * @category Agents
  */
 export type StreamSessionRequest = SendSessionOptions | ReplaySessionStreamOptions;
 
 /**
  * Stream behavior for `sessions.stream()`.
+ *
+ * @category Agents
  */
 export interface SessionStreamOptions {
   /** Stop the stream */
@@ -127,6 +143,8 @@ export interface SessionStreamOptions {
 
 /**
  * A timestamp condition of a session filter.
+ *
+ * @category Agents
  */
 export interface SessionTimestampCondition {
   before?: string;
@@ -137,6 +155,8 @@ export interface SessionTimestampCondition {
 
 /**
  * One property condition of a session query filter.
+ *
+ * @category Agents
  */
 export type SessionPropertyFilter =
   | { property: 'id'; string: { equals: string } }
@@ -146,12 +166,16 @@ export type SessionPropertyFilter =
 
 /**
  * Session query filter: one property condition, or an `and`/`or` compound (2 levels max).
+ *
+ * @category Agents
  */
 export type SessionFilter =
   SessionPropertyFilter | { and: SessionFilter[] } | { or: SessionFilter[] };
 
 /**
  * Options for querying sessions.
+ *
+ * @category Agents
  */
 export interface QuerySessionsOptions {
   /** Case-insensitive text match on the session title (max 2000 characters) */
@@ -170,6 +194,8 @@ export interface QuerySessionsOptions {
 
 /**
  * One property condition of a session event query filter.
+ *
+ * @category Agents
  */
 export type SessionEventPropertyFilter =
   | { property: 'id'; string: { equals: string } }
@@ -190,12 +216,16 @@ export type SessionEventPropertyFilter =
 
 /**
  * Session event query filter: one property condition, or an `and`/`or` compound.
+ *
+ * @category Agents
  */
 export type SessionEventFilter =
   SessionEventPropertyFilter | { and: SessionEventFilter[] } | { or: SessionEventFilter[] };
 
 /**
  * Options for querying the events of a session.
+ *
+ * @category Agents
  */
 export interface QuerySessionEventsOptions {
   filter?: SessionEventFilter;
@@ -211,6 +241,8 @@ export interface QuerySessionEventsOptions {
 
 /**
  * Options for cancelling a session.
+ *
+ * @category Agents
  */
 export interface CancelSessionOptions {
   /**
@@ -222,6 +254,8 @@ export interface CancelSessionOptions {
 
 /**
  * Options for polling a session.
+ *
+ * @category Agents
  */
 export interface PollSessionOptions {
   /** Maximum wait, in milliseconds (default: 300000 / 5 minutes) */

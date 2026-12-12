@@ -16,11 +16,15 @@ import { BaseAPI, parsePaginatedResponse } from './base.api';
 
 /**
  * Parent for creating a data source.
+ *
+ * @category Databases & Data Sources
  */
 export type CreateDataSourceParent = { database_id: string };
 
 /**
  * Options for creating a data source.
+ *
+ * @category Databases & Data Sources
  */
 export interface CreateDataSourceOptions {
   /** The parent database object */
@@ -38,6 +42,8 @@ export interface CreateDataSourceOptions {
 
 /**
  * Options for updating a data source.
+ *
+ * @category Databases & Data Sources
  */
 export interface UpdateDataSourceOptions {
   /** Update the data source title */
@@ -70,6 +76,8 @@ export interface UpdateDataSourceOptions {
 
 /**
  * Options for retrieving a data source.
+ *
+ * @category Databases & Data Sources
  */
 export interface RetrieveDataSourceOptions {
   /** Filter properties to include in the response */
@@ -78,6 +86,8 @@ export interface RetrieveDataSourceOptions {
 
 /**
  * Options for listing a data source's templates.
+ *
+ * @category Databases & Data Sources
  */
 export interface ListDataSourceTemplatesOptions extends PaginationParameters {
   /** Filter templates by name (case-insensitive substring match) */
@@ -88,16 +98,22 @@ export interface ListDataSourceTemplatesOptions extends PaginationParameters {
  * Filter condition for data source queries.
  * This type is simplified. The Notion API supports many more filter types.
  * See: https://developers.notion.com/reference/filter-data-source-entries
+ *
+ * @category Databases & Data Sources
  */
 export type DataSourceFilter = Record<string, unknown>;
 
 /**
  * Sort direction for data source queries.
+ *
+ * @category Databases & Data Sources
  */
 export type SortDirection = 'ascending' | 'descending';
 
 /**
  * Sort configuration for data source queries.
+ *
+ * @category Databases & Data Sources
  */
 export type DataSourceSort =
   | {
@@ -113,6 +129,8 @@ export type DataSourceSort =
 
 /**
  * Options for querying a data source.
+ *
+ * @category Databases & Data Sources
  */
 export interface QueryDataSourceOptions extends PaginationParameters {
   /** Filter configuration */

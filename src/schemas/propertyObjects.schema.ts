@@ -418,7 +418,7 @@ export type CreatedTimePropertyObject = z.infer<typeof createdTimePropertySchema
  */
 export type DatePropertyObject = z.infer<typeof datePropertySchema>;
 /**
- * The configuration of a `email` data source property.
+ * The configuration of an `email` data source property.
  *
  * @category Page Properties
  */

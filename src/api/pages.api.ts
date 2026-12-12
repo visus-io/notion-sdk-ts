@@ -25,6 +25,8 @@ import { BaseAPI } from './base.api';
 
 /**
  * Options for retrieving a page.
+ *
+ * @category Pages
  */
 export interface RetrievePageOptions {
   /** Filter properties to include in the response (max 100) */
@@ -33,12 +35,16 @@ export interface RetrievePageOptions {
 
 /**
  * Parent for creating a page.
+ *
+ * @category Pages
  */
 export type CreatePageParent =
   { page_id: string } | { database_id: string } | { data_source_id: string } | { workspace: true };
 
 /**
  * Options for creating a page.
+ *
+ * @category Pages
  */
 export interface CreatePageOptions {
   /** The parent object (page, database, data source, or workspace) */
@@ -82,6 +88,8 @@ export interface CreatePageOptions {
 
 /**
  * Parent for moving a page.
+ *
+ * @category Pages
  */
 export type MovePageParent =
   { type: 'page_id'; page_id: string } | { type: 'data_source_id'; data_source_id: string };
@@ -103,6 +111,8 @@ function validateMarkdownExclusivity(options: {
 
 /**
  * Options for retrieving a page's content as markdown.
+ *
+ * @category Pages
  */
 export interface GetPageMarkdownOptions {
   /** Include meeting-note transcript content in the markdown output */
@@ -114,6 +124,8 @@ export interface GetPageMarkdownOptions {
 
 /**
  * A single find-and-replace edit against a page's markdown content.
+ *
+ * @category Pages
  */
 export interface MarkdownContentUpdate {
   /** The exact existing markdown substring to replace */
@@ -150,6 +162,8 @@ export type MarkdownInsertPosition =
 
 /**
  * Options for updating a page's markdown content.
+ *
+ * @category Pages
  */
 export type UpdatePageMarkdownOptions = {
   /** The markdown syntax of the content. Omit it to use the server default, `v2`. */
@@ -207,6 +221,8 @@ export type RetrievePagePropertyOptions = PaginationParameters;
 
 /**
  * Options for updating a page.
+ *
+ * @category Pages
  */
 export interface UpdatePageOptions {
   /** Page properties to update */

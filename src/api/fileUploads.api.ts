@@ -16,6 +16,8 @@ const PART_SIZE_BYTES = 10 * 1_024 * 1_024;
 
 /**
  * Options for a file that you send in one request. The maximum size is 20 MiB.
+ *
+ * @category File Uploads
  */
 export interface InitiateSinglePartUploadOptions {
   /** The upload mode. `single_part` is the default. */
@@ -33,6 +35,8 @@ export interface InitiateSinglePartUploadOptions {
 
 /**
  * Options for a file that you send in parts. Use this mode for a file larger than 20 MiB.
+ *
+ * @category File Uploads
  */
 export interface InitiateMultiPartUploadOptions {
   /** The upload mode */
@@ -50,6 +54,8 @@ export interface InitiateMultiPartUploadOptions {
 
 /**
  * Options for a file that Notion imports from a public URL.
+ *
+ * @category File Uploads
  */
 export interface InitiateExternalUrlUploadOptions {
   /** The upload mode */
@@ -67,6 +73,8 @@ export interface InitiateExternalUrlUploadOptions {
 
 /**
  * Options for initiating a file upload. `mode` sets how Notion gets the file.
+ *
+ * @category File Uploads
  */
 export type InitiateFileUploadOptions =
   | InitiateSinglePartUploadOptions
@@ -75,6 +83,8 @@ export type InitiateFileUploadOptions =
 
 /**
  * Options for listing file uploads.
+ *
+ * @category File Uploads
  */
 export interface ListFileUploadsOptions extends PaginationParameters {
   /** Return only the file uploads with this status */

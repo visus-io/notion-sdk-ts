@@ -345,7 +345,7 @@ export type CreatedTimeProperty = z.infer<typeof createdTimePropertySchema>;
  */
 export type DateProperty = z.infer<typeof datePropertySchema>;
 /**
- * The value of a `email` page property: an email address, or `null`.
+ * The value of an `email` page property: an email address, or `null`.
  *
  * @category Page Properties
  */

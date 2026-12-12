@@ -10,6 +10,8 @@ import { BaseAPI } from './base.api';
 
 /**
  * Options for listing custom emojis.
+ *
+ * @category Custom Emoji & Icons
  */
 export interface ListCustomEmojisOptions extends PaginationParameters {
   /** Filter custom emojis by exact name match */

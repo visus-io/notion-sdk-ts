@@ -151,6 +151,8 @@ const results = await notion.dataSources.query(database.dataSources[0].id, { fil
 - `fileUploads.list()`: list file uploads, with an optional `status` filter.
 - `fileUploads.initiate()`: use `mode: 'multi_part'` for a large file, or `mode: 'external_url'` to
   import a file from a URL. `fileUploads.uploadFile()` sends a file larger than 20 MiB in parts.
+- The SDK exports the option type of each API method, for example `CreatePageOptions`. See
+  [TypeScript Support](/guides/typescript-support/#request-option-types).
 - `oauth.token()`: create, refresh, and rotate tokens. See
   [Configuration](/guides/configuration/#oauth-tokens).
 - `prop.people()` accepts `{ group: id }` for a permission group.

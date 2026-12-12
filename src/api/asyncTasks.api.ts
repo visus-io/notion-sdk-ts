@@ -7,6 +7,8 @@ import { BaseAPI } from './base.api';
 
 /**
  * Options for polling an async task until completion.
+ *
+ * @category Async Tasks
  */
 export interface PollAsyncTaskOptions {
   /** Maximum time to wait for the task to complete, in milliseconds (default: 300000 / 5 minutes) */

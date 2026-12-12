@@ -74,6 +74,28 @@ function formatRichText(richText: NotionRichText): string {
 }
 ```
 
+### Request Option Types
+
+The SDK exports the option type of each API method. Use these types to declare options that you
+use again:
+
+```typescript
+import type { CreateCommentOptions, QueryDataSourceOptions } from '@visus-io/notion-sdk-ts';
+
+const query: QueryDataSourceOptions = {
+  sorts: [{ timestamp: 'created_time', direction: 'descending' }],
+  page_size: 50,
+};
+
+const comment: CreateCommentOptions = {
+  parent: { page_id: pageId },
+  markdown: 'Done.',
+};
+
+await notion.dataSources.query(dataSourceId, query);
+await notion.comments.create(comment);
+```
+
 ---
 
 ## Zod Schemas

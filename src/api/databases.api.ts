@@ -6,6 +6,8 @@ import { BaseAPI } from './base.api';
 
 /**
  * Parent for creating a database.
+ *
+ * @category Databases & Data Sources
  */
 export type CreateDatabaseParent = { page_id: string } | { workspace: true };
 
@@ -14,6 +16,8 @@ export type CreateDatabaseParent = { page_id: string } | { workspace: true };
  * Provide this to create a database with a custom properties schema. To create a database
  * from one of Notion's canonical schemas instead, use `database_type` on
  * {@link CreateDatabaseOptions}.
+ *
+ * @category Databases & Data Sources
  */
 export interface InitialDataSource {
   /** Data source properties schema */
@@ -28,6 +32,8 @@ export interface InitialDataSource {
  * Provide exactly one of `database_type` or `initial_data_source`. `database_type` builds
  * the database from one of Notion's canonical schemas. `initial_data_source` holds a custom
  * properties schema. It replaces top-level properties.
+ *
+ * @category Databases & Data Sources
  */
 export interface CreateDatabaseOptions {
   /** The parent object (page or workspace) */
@@ -59,6 +65,8 @@ export interface CreateDatabaseOptions {
  * Options for updating a database.
  * As of API version 2025-09-03, manage properties at the data source level.
  * Use DataSourcesAPI to update properties.
+ *
+ * @category Databases & Data Sources
  */
 export interface UpdateDatabaseOptions {
   /** Update the database title */

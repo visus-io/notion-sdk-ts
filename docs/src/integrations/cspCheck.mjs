@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 const CSP_META_RE = /http-equiv="content-security-policy"\s+content="([^"]*)"/i;
 const INLINE_ELEMENT_RE = /<(script|style)\b([^>]*)>([\s\S]*?)<\/\1>/gi;
+const ATTRIBUTE_RE = /([^\s"'=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+const JSON_TYPE_RE = /^application\/(?:ld\+)?json$/i;
 
 /** Return the sources of the first directive in `names` that the policy has. */
 function findDirective(policy, names) {
@@ -15,6 +17,16 @@ function findDirective(policy, names) {
     }),
   );
   return names.map((name) => directives.get(name)).find(Boolean) ?? [];
+}
+
+/** Return the attributes of a tag. The names are in lowercase. */
+function parseAttributes(source) {
+  return new Map(
+    [...source.matchAll(ATTRIBUTE_RE)].map(([, name, double, single, bare]) => [
+      name.toLowerCase(),
+      double ?? single ?? bare ?? '',
+    ]),
+  );
 }
 
 /** Return each inline script and style that the policy of the page blocks. */
@@ -31,8 +43,9 @@ function findBlockedElements(html) {
   for (const [, tag, attributes, content] of html.matchAll(INLINE_ELEMENT_RE)) {
     const kind = tag.toLowerCase();
     // An external script is not inline. The browser does not run a JSON data block.
-    if (kind === 'script' && /\bsrc=|\btype="application\/(?:ld\+)?json"/i.test(attributes)) {
-      continue;
+    if (kind === 'script') {
+      const parsed = parseAttributes(attributes);
+      if (parsed.has('src') || JSON_TYPE_RE.test(parsed.get('type') ?? '')) continue;
     }
     const hash = `sha256-${createHash('sha256').update(content).digest('base64')}`;
     if (!allowed[kind].includes(`'${hash}'`)) {

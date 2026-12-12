@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { NotionAPIError } from '../errors';
 import { FileUpload } from '../models';
 import { Notion } from '../notion';
-import { buildFileUploadResponse } from '../testUtils/fixtures';
+import { LIMITS } from '../validation';
+import { buildErrorBody, buildFileUploadResponse } from '../testUtils/fixtures';
 import { useMswServer } from '../testUtils/mswLifecycle';
 import {
   NOTION_TEST_AUTH_TOKEN,
@@ -243,6 +244,53 @@ describe('FileUploadsAPI integration', () => {
       expect(uploadContentType).toMatch(/^multipart\/form-data/);
     });
 
+    it('should send a file larger than 20 MiB in parts and then complete it', async () => {
+      const partBytes = 10 * 1_024 * 1_024;
+      const fileData = Buffer.alloc(LIMITS.FILE_UPLOAD_PART_BYTES + 3, 1);
+      fileData.fill(2, partBytes, 2 * partBytes);
+      fileData.fill(3, 2 * partBytes);
+
+      const requests: string[] = [];
+      const chunks: Buffer[] = [];
+      server.use(
+        http.post(`${NOTION_TEST_BASE_URL}/v1/file_uploads`, async ({ request }) => {
+          expect(await request.json()).toEqual({
+            mode: 'multi_part',
+            filename: 'movie.mp4',
+            content_type: 'video/mp4',
+            number_of_parts: 3,
+          });
+          requests.push('initiate');
+          return HttpResponse.json(
+            buildFileUploadResponse({
+              id: fileUploadId,
+              upload_url: uploadUrl,
+              complete_url: completeUrl,
+            }),
+          );
+        }),
+        http.post(uploadUrl, async ({ request }) => {
+          const form = await request.formData();
+          requests.push(`part ${form.get('part_number') as string}`);
+          chunks.push(Buffer.from(await (form.get('file') as Blob).arrayBuffer()));
+          return new HttpResponse(null, { status: 200 });
+        }),
+        http.post(completeUrl, () => {
+          requests.push('complete');
+          return HttpResponse.json(
+            buildFileUploadResponse({ id: fileUploadId, status: 'uploaded' }),
+          );
+        }),
+      );
+
+      const result = await notion.fileUploads.uploadFile('movie.mp4', fileData, 'video/mp4');
+
+      expect(requests).toEqual(['initiate', 'part 1', 'part 2', 'part 3', 'complete']);
+      expect(chunks.map((chunk) => chunk.length)).toEqual([partBytes, partBytes, 3]);
+      expect(Buffer.concat(chunks).equals(fileData)).toBe(true);
+      expect(result.isUploaded()).toBe(true);
+    });
+
     it('should route the upload through a custom fetch implementation', async () => {
       const calls: string[] = [];
       const trackingFetch: typeof fetch = (input, init) => {
@@ -308,6 +356,46 @@ describe('FileUploadsAPI integration', () => {
       await expect(
         notion.fileUploads.uploadFile('report.pdf', fileData, 'application/pdf'),
       ).rejects.toBeInstanceOf(NotionAPIError);
+    });
+
+    it('should stop a multi-part upload when a middle part fails', async () => {
+      const parts: (string | null)[] = [];
+      let completed = false;
+      server.use(
+        http.post(`${NOTION_TEST_BASE_URL}/v1/file_uploads`, () =>
+          HttpResponse.json(
+            buildFileUploadResponse({
+              id: fileUploadId,
+              upload_url: uploadUrl,
+              complete_url: completeUrl,
+            }),
+          ),
+        ),
+        http.post(uploadUrl, async ({ request }) => {
+          const part = (await request.formData()).get('part_number') as string | null;
+          parts.push(part);
+          return part === '2'
+            ? HttpResponse.json(buildErrorBody(400, 'validation_error', 'Bad part'), {
+                status: 400,
+              })
+            : new HttpResponse(null, { status: 200 });
+        }),
+        http.post(completeUrl, () => {
+          completed = true;
+          return HttpResponse.json(buildFileUploadResponse({ id: fileUploadId }));
+        }),
+      );
+
+      await expect(
+        notion.fileUploads.uploadFile(
+          'movie.mp4',
+          new Uint8Array(LIMITS.FILE_UPLOAD_PART_BYTES + 1),
+          'video/mp4',
+        ),
+      ).rejects.toBeInstanceOf(NotionAPIError);
+
+      expect(parts).toEqual(['1', '2']);
+      expect(completed).toBe(false);
     });
   });
 });
