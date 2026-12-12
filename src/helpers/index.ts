@@ -1,5 +1,4 @@
 export { block } from './block.helpers';
-export type { RichTextInput } from './block.helpers';
 export { cover, icon, notionFile } from './file.helpers';
 export { filter } from './filter.helpers';
 export {
@@ -14,5 +13,6 @@ export { parent } from './parent.helpers';
 export { prop } from './property.helpers';
 export type { PeopleInput } from './property.helpers';
 export { RichTextBuilder, richText } from './richText.helpers';
+export type { RichTextInput } from './richText.helpers';
 export { sort } from './sort.helpers';
 export { webhook } from './webhook.helpers';

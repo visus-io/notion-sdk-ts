@@ -1,40 +1,6 @@
 import type { NotionRichText } from '../schemas';
 import { LIMITS, validateArrayLength, validateStringLength } from '../validation';
-import { RichTextBuilder } from './richText.helpers';
-
-// ---------------------------------------------------------------------------
-// Shared types
-// ---------------------------------------------------------------------------
-
-/** Accepted rich text input for property helpers. */
-type RichTextInput = string | RichTextBuilder | NotionRichText;
-
-/** Resolve rich text input to a `NotionRichText`. */
-function resolveRichText(input: RichTextInput): NotionRichText {
-  if (typeof input === 'string') {
-    validateStringLength(input, LIMITS.RICH_TEXT_CONTENT, 'Rich text content');
-    return [
-      {
-        type: 'text',
-        text: { content: input, link: null },
-        annotations: {
-          bold: false,
-          italic: false,
-          strikethrough: false,
-          underline: false,
-          code: false,
-          color: 'default',
-        },
-        plain_text: input,
-        href: null,
-      },
-    ];
-  }
-  if (input instanceof RichTextBuilder) {
-    return input.build();
-  }
-  return input;
-}
+import { resolveRichText, type RichTextInput } from './richText.helpers';
 
 // ---------------------------------------------------------------------------
 // Property value helpers

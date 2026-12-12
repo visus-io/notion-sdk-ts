@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { RichTextBuilder, richText } from './richText.helpers';
+import { LIMITS, NotionValidationError } from '../validation';
+import { resolveRichText, RichTextBuilder, richText } from './richText.helpers';
 
 describe('richText helpers', () => {
   describe('richText() — text builder', () => {
@@ -312,6 +313,51 @@ describe('richText helpers', () => {
       expect(first[0].annotations.italic).toBe(false);
       expect(second[0].annotations.bold).toBe(false);
       expect(second[0].annotations.italic).toBe(true);
+    });
+  });
+
+  describe('resolveRichText()', () => {
+    it('should resolve a string to an unformatted text segment', () => {
+      expect(resolveRichText('Hello')).toEqual([
+        {
+          type: 'text',
+          text: { content: 'Hello', link: null },
+          annotations: {
+            bold: false,
+            italic: false,
+            strikethrough: false,
+            underline: false,
+            code: false,
+            color: 'default',
+          },
+          plain_text: 'Hello',
+          href: null,
+        },
+      ]);
+    });
+
+    it('should build a RichTextBuilder', () => {
+      const builder = richText('Hello').bold();
+
+      expect(resolveRichText(builder)).toEqual(builder.build());
+    });
+
+    it('should return a pre-built NotionRichText unchanged', () => {
+      const built = richText.join(richText('a'), richText('b').italic());
+
+      expect(resolveRichText(built)).toBe(built);
+    });
+
+    it('should accept a string at the length limit', () => {
+      const content = 'a'.repeat(LIMITS.RICH_TEXT_CONTENT);
+
+      expect(resolveRichText(content)[0].plain_text).toBe(content);
+    });
+
+    it('should throw when a string is over the length limit', () => {
+      const content = 'a'.repeat(LIMITS.RICH_TEXT_CONTENT + 1);
+
+      expect(() => resolveRichText(content)).toThrow(NotionValidationError);
     });
   });
 });
