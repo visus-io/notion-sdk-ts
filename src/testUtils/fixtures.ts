@@ -12,6 +12,7 @@ import type {
   NotionSession,
   NotionUser,
   SyncMetadata,
+  WebhookEventType,
 } from '../schemas';
 
 const PERSON_USER_ID = '323e4567-e89b-12d3-a456-426614174000';
@@ -367,4 +368,82 @@ export function buildSseBody(frames: (Record<string, unknown> | string)[]): stri
   return frames
     .map((frame) => (typeof frame === 'string' ? frame : `data: ${JSON.stringify(frame)}\n\n`))
     .join('');
+}
+
+const WEBHOOK_PARENT = { id: '0ef104cd-477e-80e1-8571-cfd10e92339a', type: 'page' };
+const WEBHOOK_UPDATED_BLOCKS = [{ id: '153104cd-477e-80ec-a87d-f7ff0236d35c', type: 'block' }];
+const WEBHOOK_SCHEMA_CHANGES = [
+  { id: 'kqLW', name: 'Created at', action: 'created' },
+  { id: 'wX%7Bd', name: 'Blurb', action: 'updated' },
+  { id: 'LIM%5D', name: null, action: 'deleted' },
+];
+
+const WEBHOOK_CONTENT_DATA = { parent: WEBHOOK_PARENT, updated_blocks: WEBHOOK_UPDATED_BLOCKS };
+const WEBHOOK_SCHEMA_DATA = { parent: WEBHOOK_PARENT, updated_properties: WEBHOOK_SCHEMA_CHANGES };
+const WEBHOOK_COMMENT_DATA = {
+  parent: WEBHOOK_PARENT,
+  page_id: WEBHOOK_PARENT.id,
+  discussion_id: '9d6d26bd-2b1f-4a81-a62f-71e13cbdb99b',
+};
+
+/** The `data` of each event type that has more than a `parent`. `null` means no `data`. */
+const WEBHOOK_DATA: Partial<Record<WebhookEventType, Record<string, unknown> | null>> = {
+  'page.properties_updated': {
+    parent: WEBHOOK_PARENT,
+    updated_properties: ['XGe%40', 'bDf%5B'],
+  },
+  'page.content_updated': WEBHOOK_CONTENT_DATA,
+  'database.content_updated': WEBHOOK_CONTENT_DATA,
+  'data_source.content_updated': WEBHOOK_CONTENT_DATA,
+  'database.schema_updated': WEBHOOK_SCHEMA_DATA,
+  'data_source.schema_updated': WEBHOOK_SCHEMA_DATA,
+  'page.transcription_block.transcript_deleted': {
+    target: WEBHOOK_UPDATED_BLOCKS[0],
+    transcript_id: 'transcript-1',
+  },
+  'comment.created': WEBHOOK_COMMENT_DATA,
+  'comment.updated': WEBHOOK_COMMENT_DATA,
+  'comment.deleted': WEBHOOK_COMMENT_DATA,
+  'view.created': { parent: WEBHOOK_PARENT, view_type: 'table' },
+  'view.updated': { parent: WEBHOOK_PARENT, updated_fields: ['name', 'filter'] },
+  'file_upload.created': null,
+  'file_upload.completed': null,
+  'file_upload.expired': null,
+  'file_upload.upload_failed': {
+    file_import_result: {
+      type: 'error',
+      imported_time: '2026-12-01T12:00:00.000Z',
+      error: {
+        type: 'download_error',
+        code: 'http_error',
+        message: 'The file URL returned an error',
+        parameter: null,
+        status_code: 404,
+      },
+    },
+  },
+};
+
+/** Build a raw webhook event body for one event type. */
+export function buildWebhookEvent(
+  type: WebhookEventType,
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  const data = type in WEBHOOK_DATA ? WEBHOOK_DATA[type] : { parent: WEBHOOK_PARENT };
+  return {
+    id: '367cba44-b6f3-4c92-81e7-6a2e9659efd4',
+    timestamp: '2026-12-01T12:00:00.000Z',
+    workspace_id: '13950b26-c203-4f3b-b97d-93ec06319565',
+    workspace_name: 'Quantify Labs',
+    subscription_id: '29d75c0d-5546-4414-8459-7b7a92f1fc4b',
+    integration_id: '0ef2e755-4912-8096-91c1-00376a88a5ca',
+    type,
+    authors: [{ id: PERSON_USER_ID, type: 'person' }],
+    accessible_by: [{ id: PERSON_USER_ID, type: 'person' }],
+    attempt_number: 1,
+    api_version: '2026-12-01',
+    entity: { id: '153104cd-477e-809d-8dc4-ff2d96ae3090', type: type.split('.')[0] },
+    ...(data && { data }),
+    ...overrides,
+  };
 }

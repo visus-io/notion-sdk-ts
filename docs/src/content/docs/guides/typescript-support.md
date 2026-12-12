@@ -47,6 +47,11 @@ import type {
   NotionCover,
   BlockPosition,
 
+  // Webhooks
+  NotionWebhookEvent,
+  WebhookEventOf,
+  WebhookEventType,
+
   // Pagination
   PaginatedList,
   PaginationParameters,
@@ -87,6 +92,7 @@ import {
   commentSchema,
   fileUploadSchema,
   richTextSchema,
+  webhookEventSchema,
 } from '@visus-io/notion-sdk-ts';
 ```
 
