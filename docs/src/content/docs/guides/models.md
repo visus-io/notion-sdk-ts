@@ -43,8 +43,10 @@ page.inTrash; // boolean
 page.isArchived; // boolean
 page.isLocked; // boolean
 page.properties; // Record of property values
-page.parent; // Parent reference
 ```
+
+> **Note:** There is no `page.parent` getter. Use the parent methods below, or read
+> `page.toJSON().parent`.
 
 > **Note:** There is no `page.archived` getter. Use `page.inTrash` to check trash status instead.
 > `isArchived` is a separate, independent flag. It is distinct from trash status.
@@ -107,7 +109,7 @@ if (page.properties.Status?.type === 'status') {
 
 ## Block
 
-The `Block` model represents any Notion block. The schema has 35 block types. See
+The `Block` model represents any Notion block. The schema has 36 block types. See
 [Helpers](/guides/helpers/#block-builder) for the block types that have a dedicated factory
 function.
 
@@ -193,9 +195,9 @@ if (data.type === 'code') {
 // Image block
 if (data.type === 'image' && data.image) {
   if (data.image.type === 'external') {
-    console.log(data.image.external.url);
+    console.log(data.image.external?.url);
   } else if (data.image.type === 'file') {
-    console.log(data.image.file.url);
+    console.log(data.image.file?.url);
   }
 }
 ```
@@ -473,11 +475,12 @@ const upload = await notion.fileUploads.retrieve('upload-id');
 
 upload.id; // UUID
 upload.status; // 'pending' | 'uploaded' | 'expired' | 'failed'
-upload.filename; // string
-upload.contentType; // MIME type
-upload.contentLength; // number (bytes)
-upload.uploadUrl; // Upload endpoint
-upload.completeUrl; // Completion endpoint
+upload.filename; // string | null
+upload.contentType; // string | null: MIME type
+upload.contentLength; // number | null: bytes
+upload.uploadUrl; // string | undefined: set only for a pending upload
+upload.completeUrl; // string | undefined: set only for a pending multi-part upload
+upload.fileImportResult; // FileImportResult | undefined: set only for an import from an external URL
 ```
 
 ### Methods
@@ -731,7 +734,10 @@ The `RichText` utility class parses and converts Notion rich text to other forma
 ```typescript
 import { RichText } from '@visus-io/notion-sdk-ts';
 
-const rt = new RichText(page.properties.Name.title);
+const page = await notion.pages.retrieve('page-id');
+const name = page.properties.Name;
+
+const rt = new RichText(name?.type === 'title' ? name.title : []);
 ```
 
 ### Methods
@@ -760,10 +766,13 @@ rt.toJSON(); // Raw NotionRichText
 ### Example Usage
 
 ```typescript
-const page = await notion.pages.retrieve('page-id');
-const titleRichText = page.properties.Name.title;
+import { RichText } from '@visus-io/notion-sdk-ts';
 
-const rt = new RichText(titleRichText);
+const page = await notion.pages.retrieve('page-id');
+
+// Check the type of a property before you read its value
+const name = page.properties.Name;
+const rt = new RichText(name?.type === 'title' ? name.title : []);
 
 console.log('Plain text:', rt.toPlainText());
 console.log('Markdown:', rt.toMarkdown());
@@ -774,13 +783,17 @@ if (rt.hasLinks()) {
 }
 
 // Use with any rich text property
-const descriptionRt = new RichText(page.properties.Description.rich_text);
-console.log(descriptionRt.toMarkdown());
+const description = page.properties.Description;
+if (description?.type === 'rich_text') {
+  console.log(new RichText(description.rich_text).toMarkdown());
+}
 ```
 
 ### Working with Block Text
 
 ```typescript
+import { RichText } from '@visus-io/notion-sdk-ts';
+
 const blocks = await notion.blocks.children.list('page-id');
 
 for (const block of blocks.results) {

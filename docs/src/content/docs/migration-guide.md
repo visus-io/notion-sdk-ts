@@ -132,6 +132,10 @@ const results = await notion.dataSources.query(database.dataSources[0].id, { fil
   (`object: 'group'`). Check `object` before you read user-only fields.
 - The `meeting_notes` block schema makes `title` and `children` optional. It adds `is_full_page`,
   a typed `calendar_event` with `event_id`, and a typed `recording`.
+- `FileUpload` getters match the Notion API. `filename` can be `null`. `uploadUrl` and
+  `completeUrl` can be `undefined`. `fileImportResult` is an object or `undefined`, not a string.
+- `RequestStatus.type` can be `'complete'`. `incomplete_reason` is then `undefined`. Check
+  `type === 'incomplete'` to detect a truncated result.
 - `NotionClientOptions.auth` is optional. Omit it only to call `oauth.token()`. Without a token,
   each other method throws `NotionValidationError` before the request. An empty string counts as
   no token.
@@ -143,6 +147,12 @@ const results = await notion.dataSources.query(database.dataSources[0].id, { fil
   for a connection token.
 - `pages.properties.retrieve()`: read all entries of a relation, rollup, rich text, title, or
   people property.
+- `comments.retrieve()`: get one comment by ID.
+- `fileUploads.list()`: list file uploads, with an optional `status` filter.
+- `fileUploads.initiate()`: use `mode: 'multi_part'` for a large file, or `mode: 'external_url'` to
+  import a file from a URL. `fileUploads.uploadFile()` sends a file larger than 20 MiB in parts.
+- The SDK exports the option type of each API method, for example `CreatePageOptions`. See
+  [TypeScript Support](/guides/typescript-support/#request-option-types).
 - `oauth.token()`: create, refresh, and rotate tokens. See
   [Configuration](/guides/configuration/#oauth-tokens).
 - `prop.people()` accepts `{ group: id }` for a permission group.
@@ -201,7 +211,7 @@ await notion.pages.update('page-id', { in_trash: true });
 
 The convenience methods `archive()` and `restore()` still work. Their signatures did not change.
 `archive()` is now **deprecated**. Use `trash()` instead. See
-[item 5 below](#5-archive--restore-→-trash--untrash-convenience-methods).
+[item 5 below](#5-archiverestore--trashuntrash-convenience-methods).
 
 The same field rename applies to `blocks`, `databases`, and `dataSources`.
 

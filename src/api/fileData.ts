@@ -3,6 +3,8 @@
  * `Blob`. The upload endpoint uses `multipart/form-data`, so the SDK cannot
  * stream a `ReadableStream` without buffering it in full. Read a stream into a
  * `Buffer` yourself before you call `upload()`.
+ *
+ * @category File Uploads
  */
 export type FileData = Buffer | Uint8Array | ArrayBuffer | Blob;
 

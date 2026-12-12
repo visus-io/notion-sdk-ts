@@ -14,10 +14,13 @@ import { userSchema } from './user.schema';
  *
  * Notion API reference:
  * https://developers.notion.com/guides/data-apis/working-with-views
+ */
+
+/**
+ * The view types that Notion supports.
  *
  * @category Views
  */
-
 export const VIEW_TYPES = [
   'table',
   'board',
@@ -31,6 +34,8 @@ export const VIEW_TYPES = [
   'dashboard',
 ] as const;
 /**
+ * The type of a view: one of {@link VIEW_TYPES}.
+ *
  * @category Views
  */
 export type ViewType = (typeof VIEW_TYPES)[number];
@@ -52,11 +57,15 @@ export const viewConfigurationSchema = z
   })
   .catchall(z.unknown());
 /**
+ * The layout configuration of a view. Only `type` is validated.
+ *
  * @category Views
  */
 export type ViewConfiguration = z.infer<typeof viewConfigurationSchema>;
 
 /**
+ * A view object. It holds the filter, the sorts, and the layout of one view.
+ *
  * @category Views
  */
 export const viewSchema = z.object({
@@ -79,6 +88,8 @@ export const viewSchema = z.object({
   dashboard_view_id: z.uuid().optional(),
 });
 /**
+ * A view object, as Notion returns it.
+ *
  * @category Views
  */
 export type NotionView = z.infer<typeof viewSchema>;
@@ -96,6 +107,8 @@ export const viewDeleteResponseSchema = z.object({
   type: z.enum(VIEW_TYPES),
 });
 /**
+ * The result of a request to delete a view. It holds only a part of the view object.
+ *
  * @category Views
  */
 export type ViewDeleteResult = z.infer<typeof viewDeleteResponseSchema>;
@@ -119,6 +132,8 @@ export const viewQueryResponseSchema = z.object({
   request_status: requestStatusSchema.optional(),
 });
 /**
+ * The response of a view query, as Notion returns it.
+ *
  * @category Views
  */
 export type ViewQueryResponse = z.infer<typeof viewQueryResponseSchema>;

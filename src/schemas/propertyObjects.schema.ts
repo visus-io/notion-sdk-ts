@@ -380,100 +380,151 @@ export const propertyObjectSchema = z.discriminatedUnion('type', [
 export const propertiesObjectSchema = z.record(z.string(), propertyObjectSchema);
 
 /**
+ * The configuration of one data source property, of any type. Check `type` to narrow it.
+ *
  * @category Page Properties
  */
 export type NotionPropertyObject = z.infer<typeof propertyObjectSchema>;
 /**
+ * The configuration of all the properties of a data source. Each key is a property name.
+ *
  * @category Page Properties
  */
 export type NotionPropertiesObject = z.infer<typeof propertiesObjectSchema>;
 
 // Export individual property types for convenience
 /**
+ * The configuration of a `checkbox` data source property.
+ *
  * @category Page Properties
  */
 export type CheckboxPropertyObject = z.infer<typeof checkboxPropertySchema>;
 /**
+ * The configuration of a `created_by` data source property.
+ *
  * @category Page Properties
  */
 export type CreatedByPropertyObject = z.infer<typeof createdByPropertySchema>;
 /**
+ * The configuration of a `created_time` data source property.
+ *
  * @category Page Properties
  */
 export type CreatedTimePropertyObject = z.infer<typeof createdTimePropertySchema>;
 /**
+ * The configuration of a `date` data source property.
+ *
  * @category Page Properties
  */
 export type DatePropertyObject = z.infer<typeof datePropertySchema>;
 /**
+ * The configuration of an `email` data source property.
+ *
  * @category Page Properties
  */
 export type EmailPropertyObject = z.infer<typeof emailPropertySchema>;
 /**
+ * The configuration of a `files` data source property.
+ *
  * @category Page Properties
  */
 export type FilesPropertyObject = z.infer<typeof filesPropertySchema>;
 /**
+ * The configuration of a `formula` data source property. It holds the formula expression.
+ *
  * @category Page Properties
  */
 export type FormulaPropertyObject = z.infer<typeof formulaPropertySchema>;
 /**
+ * The configuration of a `last_edited_by` data source property.
+ *
  * @category Page Properties
  */
 export type LastEditedByPropertyObject = z.infer<typeof lastEditedByPropertySchema>;
 /**
+ * The configuration of a `last_edited_time` data source property.
+ *
  * @category Page Properties
  */
 export type LastEditedTimePropertyObject = z.infer<typeof lastEditedTimePropertySchema>;
 /**
+ * The configuration of a `multi_select` data source property. It holds the available options.
+ *
  * @category Page Properties
  */
 export type MultiSelectPropertyObject = z.infer<typeof multiSelectPropertySchema>;
 /**
+ * The configuration of a `number` data source property. It holds the number format.
+ *
  * @category Page Properties
  */
 export type NumberPropertyObject = z.infer<typeof numberPropertySchema>;
 /**
+ * The configuration of a `people` data source property.
+ *
  * @category Page Properties
  */
 export type PeoplePropertyObject = z.infer<typeof peoplePropertySchema>;
 /**
+ * The configuration of a `phone_number` data source property.
+ *
  * @category Page Properties
  */
 export type PhoneNumberPropertyObject = z.infer<typeof phoneNumberPropertySchema>;
 /**
+ * The configuration of a `place` data source property.
+ *
  * @category Page Properties
  */
 export type PlacePropertyObject = z.infer<typeof placePropertySchema>;
 /**
+ * The configuration of a `relation` data source property. It holds the ID of the related data
+ * source.
+ *
  * @category Page Properties
  */
 export type RelationPropertyObject = z.infer<typeof relationPropertySchema>;
 /**
+ * The configuration of a `rich_text` data source property.
+ *
  * @category Page Properties
  */
 export type RichTextPropertyObject = z.infer<typeof richTextPropertySchema>;
 /**
+ * The configuration of a `rollup` data source property. It holds the relation, the source
+ * property, and the function.
+ *
  * @category Page Properties
  */
 export type RollupPropertyObject = z.infer<typeof rollupPropertySchema>;
 /**
+ * The configuration of a `select` data source property. It holds the available options.
+ *
  * @category Page Properties
  */
 export type SelectPropertyObject = z.infer<typeof selectPropertySchema>;
 /**
+ * The configuration of a `status` data source property. It holds the options and the groups.
+ *
  * @category Page Properties
  */
 export type StatusPropertyObject = z.infer<typeof statusPropertySchema>;
 /**
+ * The configuration of a `title` data source property. Each data source has exactly one title
+ * property.
+ *
  * @category Page Properties
  */
 export type TitlePropertyObject = z.infer<typeof titlePropertySchema>;
 /**
+ * The configuration of a `url` data source property.
+ *
  * @category Page Properties
  */
 export type UrlPropertyObject = z.infer<typeof urlPropertySchema>;
 /**
+ * The configuration of a `unique_id` data source property. It holds the optional prefix.
+ *
  * @category Page Properties
  */
 export type UniqueIdPropertyObject = z.infer<typeof uniqueIdPropertySchema>;

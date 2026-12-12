@@ -12,6 +12,8 @@ import { notionDateStringSchema, type OpenEnum, openEnumSchema } from './shared.
  */
 
 /**
+ * Documented session statuses. Notion can add new statuses.
+ *
  * @category Agents
  */
 export const SESSION_STATUSES = [
@@ -24,6 +26,8 @@ export const SESSION_STATUSES = [
   'terminated',
 ] as const;
 /**
+ * A documented session status: one of {@link SESSION_STATUSES}.
+ *
  * @category Agents
  */
 export type SessionStatus = (typeof SESSION_STATUSES)[number];
@@ -58,12 +62,17 @@ export const TURN_END_SESSION_STATUSES = [
  */
 export const SESSION_ACTION_OPTIONS = ['approve', 'reject'] as const;
 /**
+ * The option ID of a required action. It is one of {@link SESSION_ACTION_OPTIONS}, or an ID
+ * that Notion adds later.
+ *
  * @category Agents
  */
 export type SessionActionOption = OpenEnum<(typeof SESSION_ACTION_OPTIONS)[number]>;
 
 /**
  * Session statuses in responses. A status that Notion adds later is also valid.
+ *
+ * @category Agents
  */
 export const sessionStatusSchema = openEnumSchema(SESSION_STATUSES);
 
@@ -84,6 +93,8 @@ export const requiredActionSchema = z.looseObject({
   ),
 });
 /**
+ * An action that the agent waits for, with the options that you can select.
+ *
  * @category Agents
  */
 export type RequiredAction = z.infer<typeof requiredActionSchema>;
@@ -99,6 +110,8 @@ export const sessionErrorSchema = z.looseObject({
   retryable: z.boolean(),
 });
 /**
+ * An error of a session. `retryable` shows whether you can try again.
+ *
  * @category Agents
  */
 export type SessionError = z.infer<typeof sessionErrorSchema>;
@@ -164,6 +177,8 @@ export const sessionSchema = z.looseObject({
   message_count: nullableCountSchema,
 });
 /**
+ * A session object, as Notion returns it.
+ *
  * @category Agents
  */
 export type NotionSession = z.infer<typeof sessionSchema>;

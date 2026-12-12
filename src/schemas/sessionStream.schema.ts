@@ -13,6 +13,8 @@ import { sessionEventSchema } from './sessionEvent.schema';
  */
 
 /**
+ * The stream envelope types that this SDK knows. Notion can add new types.
+ *
  * @category Agents
  */
 export const SESSION_STREAM_ENVELOPE_TYPES = [
@@ -24,6 +26,8 @@ export const SESSION_STREAM_ENVELOPE_TYPES = [
   'stream.error',
 ] as const;
 /**
+ * A stream envelope type that this SDK knows: one of {@link SESSION_STREAM_ENVELOPE_TYPES}.
+ *
  * @category Agents
  */
 export type SessionStreamEnvelopeType = (typeof SESSION_STREAM_ENVELOPE_TYPES)[number];
@@ -80,6 +84,8 @@ const unknownEnvelopeSchema = z
  */
 export const sessionStreamEnvelopeSchema = z.union([knownEnvelopeSchema, unknownEnvelopeSchema]);
 /**
+ * One envelope of a session stream. Check `type` to narrow it.
+ *
  * @category Agents
  */
 export type SessionStreamEnvelope = z.infer<typeof sessionStreamEnvelopeSchema>;

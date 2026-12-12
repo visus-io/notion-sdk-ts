@@ -18,6 +18,8 @@ import type { DataSourceSort } from './dataSources.api';
 
 /**
  * Options for listing views. Exactly one of `database_id`/`data_source_id` must be provided.
+ *
+ * @category Views
  */
 export interface ListViewsOptions extends PaginationParameters {
   /** List views for this database (mutually exclusive with data_source_id) */
@@ -29,6 +31,8 @@ export interface ListViewsOptions extends PaginationParameters {
 
 /**
  * Settings for the new database that {@link CreateViewOptions.create_database} creates.
+ *
+ * @category Views
  */
 export interface CreateViewDatabase {
   /** The page that holds the new linked database */
@@ -44,6 +48,8 @@ export interface CreateViewDatabase {
 /**
  * Options for creating a view. Provide exactly one of
  * `database_id`/`view_id`/`create_database` to select the parent context.
+ *
+ * @category Views
  */
 export interface CreateViewOptions {
   /** The data source the view displays */
@@ -83,6 +89,8 @@ export interface CreateViewOptions {
 /**
  * Options for updating a view. All fields are optional.
  * Pass `null` for `filter`, `sorts`, or `quick_filters` to clear the existing value.
+ *
+ * @category Views
  */
 export interface UpdateViewOptions {
   /** Rename the view */
@@ -103,6 +111,8 @@ export interface UpdateViewOptions {
 
 /**
  * Options for creating a view query.
+ *
+ * @category Views
  */
 export interface CreateViewQueryOptions extends PaginationParameters {
   /** Filter configuration */
@@ -116,6 +126,8 @@ export interface CreateViewQueryOptions extends PaginationParameters {
  * Result of a view query. This shape differs from {@link PaginatedList}.
  * It includes `totalCount` and `expiresAt`. After `expiresAt` passes,
  * {@link ViewsAPI.queries.get} can no longer retrieve the query.
+ *
+ * @category Views
  */
 export interface ViewQueryResult {
   id: string;

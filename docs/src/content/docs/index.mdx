@@ -24,23 +24,24 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
     Zod v4 runtime validation on every API response, plus full TypeScript declarations.
   </Card>
   <Card title="Complete API coverage" icon="document">
-    Pages, Blocks, Databases, Data Sources, Comments, Search, Users, File Uploads, Async Tasks,
-    Custom Emojis, Views.
+    Pages, Blocks, Meeting Notes, Databases, Data Sources, Comments, Search, Users, File Uploads,
+    Async Tasks, Custom Emojis, Views, Agents, Sessions with streaming, Agent Skills, and OAuth
+    tokens.
   </Card>
   <Card title="Ergonomic helpers" icon="puzzle">
     `block`, `richText`, `filter`, `sort`, `prop`, `parent`, `icon`, `cover`, and `notionFile`
-    factories eliminate verbose JSON.
+    factories eliminate verbose JSON. The `webhook` helper verifies signatures and parses events.
   </Card>
   <Card title="OOP models" icon="star">
     `Page`, `Block`, `Database`, `DataSource`, `User`, `Comment`, `FileUpload`, `RichText`,
-    `AsyncTask`, `CustomEmoji`, `View` with convenience methods.
+    `AsyncTask`, `CustomEmoji`, `View`, `Agent`, `Session` with convenience methods.
   </Card>
   <Card title="Automatic pagination" icon="seti:folder">
     `paginate()`, `paginateIterator()`, and `paginateWithMetadata()` helpers automatically fetch all
     pages for you.
   </Card>
   <Card title="Zero bloat" icon="rocket">
-    Single runtime dependency (`zod`); uses the built-in `fetch` (Node.js 18+).
+    Single runtime dependency (`zod`); uses the built-in `fetch` (Node.js 22+).
   </Card>
 </CardGrid>
 
@@ -50,7 +51,7 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
 npm install @visus-io/notion-sdk-ts
 ```
 
-**Requirements:** Node.js 18+ (uses native `fetch`)
+**Requirements:** Node.js 22+ or Bun 1.4.0+ (uses native `fetch`)
 
 ## Quick Example
 

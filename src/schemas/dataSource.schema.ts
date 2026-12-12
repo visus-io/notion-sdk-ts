@@ -80,6 +80,8 @@ export const dataSourceSchema = z.object({
 });
 
 /**
+ * A data source object, as Notion returns it.
+ *
  * @category Databases & Data Sources
  */
 export type NotionDataSource = z.infer<typeof dataSourceSchema>;
@@ -100,6 +102,8 @@ export const dataSourceTemplateSchema = z.object({
 });
 
 /**
+ * The ID and the name of a data source template. `is_default` marks the default template.
+ *
  * @category Databases & Data Sources
  */
 export type DataSourceTemplate = z.infer<typeof dataSourceTemplateSchema>;
@@ -115,6 +119,8 @@ export const dataSourceTemplateListSchema = z.object({
 });
 
 /**
+ * One page of the templates of a data source.
+ *
  * @category Databases & Data Sources
  */
 export type DataSourceTemplateList = z.infer<typeof dataSourceTemplateListSchema>;

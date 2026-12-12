@@ -222,7 +222,6 @@ export function buildFileUploadResponse(
     upload_url: 'https://upload.notion.test/notion-uploads/test-upload',
     complete_url:
       'https://api.notion.test/v1/file_uploads/123e4567-e89b-12d3-a456-426614174000/complete',
-    file_import_result: '',
     ...overrides,
   };
 }

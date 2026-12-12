@@ -64,7 +64,7 @@ try {
 } catch (error) {
   if (error instanceof NotionValidationError) {
     console.error('Validation error:', error.message);
-    // "Rich text content exceeds maximum length of 2000 characters"
+    // "Rich text content exceeds the 2000-character limit (got 3000)"
   }
 }
 ```
@@ -109,6 +109,7 @@ error.rateLimitReason; // Why the API rate-limited the request (rate-limited res
 ```typescript
 error.isNotFound(); // 404: resource not found
 error.isUnauthorized(); // 401: invalid token or missing permissions
+error.isRestrictedResource(); // 403: a workspace restriction blocked the request
 error.isValidationError(); // 400: invalid request data
 error.isRateLimited(); // 429: rate limit exceeded
 error.isServiceOverloaded(); // 529: Notion is overloaded
@@ -201,7 +202,8 @@ try {
 ## NotionNetworkError
 
 The SDK throws `NotionNetworkError` when a network-level error occurs. Examples: a DNS failure
-or a refused connection.
+or a refused connection. A request timeout throws
+[`NotionRequestTimeoutError`](#notionrequesttimeouterror) instead.
 
 ### Properties
 
@@ -214,7 +216,6 @@ error.cause; // Underlying error object
 
 - The DNS lookup fails.
 - The connection is refused.
-- The network request times out.
 - A TLS or SSL error occurs.
 
 ### Example
@@ -358,7 +359,7 @@ const page = await retryWithBackoff(() => notion.pages.retrieve('page-id'));
 async function getPageTitle(pageId: string): Promise<string> {
   try {
     const page = await notion.pages.retrieve(pageId);
-    return page.getTitle();
+    return page.getTitle() ?? 'Untitled';
   } catch (error) {
     if (error instanceof NotionAPIError && error.isNotFound()) {
       return 'Untitled'; // Default value

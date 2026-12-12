@@ -7,17 +7,22 @@ import * as z from 'zod';
  * This schema stores the emoji character as a string.
  *
  * Notion API reference:
- * https://developers.notion.com/reference/emoji-object
+ * https://developers.notion.com/reference/emoji-and-icon
+ */
+
+/**
+ * An icon that is a standard emoji character.
  *
  * @category Custom Emoji & Icons
  */
-
 export const emojiSchema = z.object({
   type: z.literal('emoji'),
   emoji: z.string().trim(),
 });
 
 /**
+ * An icon that is a standard emoji character.
+ *
  * @category Custom Emoji & Icons
  */
 export type NotionEmoji = z.infer<typeof emojiSchema>;

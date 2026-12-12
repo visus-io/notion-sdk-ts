@@ -15,6 +15,8 @@ import { byteLengthOf, type FileData, toBlob } from './fileData';
 
 /**
  * Options for listing plugins.
+ *
+ * @category Agents
  */
 export interface ListSkillPluginsOptions {
   /** Plugins per page (1 to 100) */

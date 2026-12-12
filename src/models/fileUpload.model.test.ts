@@ -14,7 +14,6 @@ describe('FileUpload', () => {
       content_length: 1024000,
       upload_url: 'https://example.com/upload',
       complete_url: 'https://example.com/complete',
-      file_import_result: 'file://path/to/file',
     };
 
     const fileUpload = new FileUpload(fileUploadData);
@@ -28,7 +27,7 @@ describe('FileUpload', () => {
     expect(fileUpload.contentLength).toBe(1024000);
     expect(fileUpload.uploadUrl).toBe('https://example.com/upload');
     expect(fileUpload.completeUrl).toBe('https://example.com/complete');
-    expect(fileUpload.fileImportResult).toBe('file://path/to/file');
+    expect(fileUpload.fileImportResult).toBeUndefined();
   });
 
   it.each([
@@ -50,7 +49,6 @@ describe('FileUpload', () => {
         content_length: null,
         upload_url: 'https://example.com/upload',
         complete_url: 'https://example.com/complete',
-        file_import_result: '',
       };
 
       const fileUpload = new FileUpload(fileUploadData);
@@ -73,7 +71,6 @@ describe('FileUpload', () => {
       content_length: null,
       upload_url: 'https://example.com/upload',
       complete_url: 'https://example.com/complete',
-      file_import_result: '',
     };
 
     const fileUpload = new FileUpload(fileUploadData);
@@ -92,7 +89,6 @@ describe('FileUpload', () => {
       content_length: null,
       upload_url: 'https://example.com/upload',
       complete_url: 'https://example.com/complete',
-      file_import_result: '',
     };
 
     const fileUpload = new FileUpload(fileUploadData);
@@ -112,7 +108,6 @@ describe('FileUpload', () => {
       content_length: 2048000,
       upload_url: 'https://example.com/upload',
       complete_url: 'https://example.com/complete',
-      file_import_result: 'file://path/to/image.png',
     };
 
     const fileUpload = new FileUpload(fileUploadData);

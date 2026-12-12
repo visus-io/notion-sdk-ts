@@ -20,11 +20,15 @@ import { BaseAPI } from './base.api';
 
 /**
  * Agent model selection in a request.
+ *
+ * @category Agents
  */
 export type AgentModelOption = { mode: 'auto' } | { mode: 'pinned'; id: string };
 
 /**
  * A time range condition. Send `after`, `before`, or both.
+ *
+ * @category Agents
  */
 export interface AgentTimeRangeCondition {
   after?: string;
@@ -34,6 +38,8 @@ export interface AgentTimeRangeCondition {
 /**
  * One property condition of an agent query filter. The condition key is the type of the
  * property, not its name. Example: `{ property: 'created_by', people: { contains: userId } }`.
+ *
+ * @category Agents
  */
 export type AgentPropertyFilter =
   | { property: 'id'; id: { equals: string } }
@@ -52,11 +58,15 @@ export type AgentPropertyFilter =
 
 /**
  * Agent query filter: one property condition, or an `and`/`or` compound.
+ *
+ * @category Agents
  */
 export type AgentFilter = AgentPropertyFilter | { and: AgentFilter[] } | { or: AgentFilter[] };
 
 /**
  * Sort item of an agent query.
+ *
+ * @category Agents
  */
 export interface AgentSort {
   property: 'created_time' | 'last_run_at';
@@ -65,6 +75,8 @@ export interface AgentSort {
 
 /**
  * Options for querying agents.
+ *
+ * @category Agents
  */
 export interface QueryAgentsOptions {
   /** Case-insensitive text match on the agent name and description (max 2000 characters) */
@@ -91,6 +103,8 @@ export interface QueryAgentsOptions {
 
 /**
  * Options for retrieving an agent.
+ *
+ * @category Agents
  */
 export interface RetrieveAgentOptions {
   /** Include the inline instructions */
@@ -99,6 +113,8 @@ export interface RetrieveAgentOptions {
 
 /**
  * Options for updating an agent. Send at least one field.
+ *
+ * @category Agents
  */
 export interface UpdateAgentOptions {
   /** Enable or disable a Custom Agent. Not valid for `notion_ai`. */
@@ -119,6 +135,8 @@ export interface UpdateAgentOptions {
 
 /**
  * One operation of an agent batch request.
+ *
+ * @category Agents
  */
 export type AgentBatchOperation =
   | { action: 'update_status'; agent_id: string; fields: { status: 'active' | 'disabled' } }
@@ -128,6 +146,8 @@ export type AgentBatchOperation =
 /**
  * Options for retrieving agent insights. Send both times, or neither. When you send neither,
  * the window is the current billing period.
+ *
+ * @category Agents
  */
 export interface AgentInsightsOptions {
   /** Start of the window, as a `Date` or as epoch seconds */

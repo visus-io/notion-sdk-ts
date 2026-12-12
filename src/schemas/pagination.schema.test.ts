@@ -59,6 +59,20 @@ describe('paginatedListSchema', () => {
     expect(result.success).toBe(true);
   });
 
+  it('should parse a paginated list with a complete request_status', () => {
+    const result = paginatedListSchema(parentSchema).safeParse({
+      object: 'list',
+      results: [],
+      next_cursor: null,
+      has_more: false,
+      type: 'file_upload',
+      request_status: { type: 'complete' },
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.data?.request_status).toEqual({ type: 'complete' });
+  });
+
   it('should parse a paginated list without request_status', () => {
     const schema = paginatedListSchema(parentSchema);
 

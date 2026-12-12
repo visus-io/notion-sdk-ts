@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { fileImportResultSchema } from './fileUpload.schema';
 import { openEnumSchema } from './shared.schema';
 
 /**
@@ -56,6 +57,8 @@ export const WEBHOOK_EVENT_TYPES = [
   'file_upload.upload_failed',
 ] as const;
 /**
+ * A documented webhook event type: one of {@link WEBHOOK_EVENT_TYPES}.
+ *
  * @category Webhooks
  */
 export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
@@ -160,29 +163,7 @@ const viewUpdatedDataSchema = z.looseObject({
 });
 
 const uploadFailedDataSchema = z.looseObject({
-  file_import_result: z.discriminatedUnion('type', [
-    z.looseObject({
-      type: z.literal('success'),
-      imported_time: z.iso.datetime({ offset: true }),
-      success: z.looseObject({}),
-    }),
-    z.looseObject({
-      type: z.literal('error'),
-      imported_time: z.iso.datetime({ offset: true }),
-      error: z.looseObject({
-        type: openEnumSchema([
-          'validation_error',
-          'internal_system_error',
-          'download_error',
-          'upload_error',
-        ]),
-        code: z.string().trim(),
-        message: z.string().trim(),
-        parameter: z.string().trim().nullable(),
-        status_code: z.int().nullable(),
-      }),
-    }),
-  ]),
+  file_import_result: fileImportResultSchema,
 });
 
 const pageEvent = { entity: pageEntitySchema, data: parentDataSchema };
@@ -268,6 +249,8 @@ const unknownWebhookEventSchema = z
  */
 export const webhookEventSchema = z.union([knownWebhookEventSchema, unknownWebhookEventSchema]);
 /**
+ * A webhook event. Check `type` to narrow `entity` and `data`.
+ *
  * @category Webhooks
  */
 export type NotionWebhookEvent = z.infer<typeof webhookEventSchema>;
@@ -296,6 +279,8 @@ export const webhookVerificationSchema = z.looseObject({
   verification_token: z.string().trim().min(1),
 });
 /**
+ * The verification request of a new webhook subscription.
+ *
  * @category Webhooks
  */
 export type WebhookVerification = z.infer<typeof webhookVerificationSchema>;

@@ -38,13 +38,14 @@ import type {
   NotionAsyncTask,
   NotionCustomEmoji,
   NotionView,
+  NotionAgent,
+  NotionSession,
 
   // Supporting types
   NotionParent,
   NotionFile,
   NotionColor,
   NotionIcon,
-  NotionCover,
   BlockPosition,
 
   // Webhooks
@@ -71,6 +72,28 @@ function processPage(page: NotionPage) {
 function formatRichText(richText: NotionRichText): string {
   return richText.map((rt) => rt.plain_text).join('');
 }
+```
+
+### Request Option Types
+
+The SDK exports the option type of each API method. Use these types to declare options that you
+use again:
+
+```typescript
+import type { CreateCommentOptions, QueryDataSourceOptions } from '@visus-io/notion-sdk-ts';
+
+const query: QueryDataSourceOptions = {
+  sorts: [{ timestamp: 'created_time', direction: 'descending' }],
+  page_size: 50,
+};
+
+const comment: CreateCommentOptions = {
+  parent: { page_id: pageId },
+  markdown: 'Done.',
+};
+
+await notion.dataSources.query(dataSourceId, query);
+await notion.comments.create(comment);
 ```
 
 ---
@@ -137,6 +160,8 @@ import type {
   AsyncTask,
   CustomEmoji,
   View,
+  Agent,
+  Session,
 } from '@visus-io/notion-sdk-ts';
 ```
 
@@ -164,7 +189,7 @@ async function analyzePageStructure(pageId: string): Promise<void> {
 
 ## Supported Block Types
 
-The SDK supports all 35 Notion block types. Each type is fully type-safe:
+The SDK supports all 36 Notion block types. The `type` field is this union:
 
 ### Block Type Union
 
@@ -201,6 +226,7 @@ type BlockType =
   | 'table'
   | 'table_row'
   | 'link_preview'
+  | 'link_to_page'
   | 'synced_block'
   | 'equation'
   | 'meeting_notes'
@@ -209,27 +235,28 @@ type BlockType =
 
 ### Type-Safe Block Access
 
+Each block-specific field is optional in the type. Use optional chaining after you check `type`:
+
 ```typescript
 import type { NotionBlock } from '@visus-io/notion-sdk-ts';
 
 function processBlock(block: NotionBlock) {
-  // TypeScript knows the shape based on type
   if (block.type === 'paragraph') {
-    console.log(block.paragraph.rich_text);
-    console.log(block.paragraph.color);
+    console.log(block.paragraph?.rich_text);
+    console.log(block.paragraph?.color);
   } else if (block.type === 'heading_1') {
-    console.log(block.heading_1.rich_text);
-    console.log(block.heading_1.is_toggleable);
+    console.log(block.heading_1?.rich_text);
+    console.log(block.heading_1?.is_toggleable);
   } else if (block.type === 'code') {
-    console.log(block.code.rich_text);
-    console.log(block.code.language);
-    console.log(block.code.caption);
+    console.log(block.code?.rich_text);
+    console.log(block.code?.language);
+    console.log(block.code?.caption);
   } else if (block.type === 'image') {
-    if (block.image.type === 'external') {
-      console.log(block.image.external.url);
-    } else if (block.image.type === 'file') {
-      console.log(block.image.file.url);
-      console.log(block.image.file.expiry_time);
+    if (block.image?.type === 'external') {
+      console.log(block.image.external?.url);
+    } else if (block.image?.type === 'file') {
+      console.log(block.image.file?.url);
+      console.log(block.image.file?.expiry_time);
     }
   }
 }
@@ -239,7 +266,7 @@ function processBlock(block: NotionBlock) {
 
 ## Supported Property Types
 
-The SDK supports all 22 Notion property types:
+The SDK supports all 23 Notion property types:
 
 ### Property Type Union
 
@@ -259,6 +286,7 @@ type PropertyType =
   | 'relation'
   | 'rollup'
   | 'people'
+  | 'place'
   | 'created_by'
   | 'last_edited_by'
   | 'created_time'

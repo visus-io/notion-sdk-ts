@@ -24,6 +24,8 @@ export const skillPluginSchema = z.looseObject({
   version_id: z.string().trim(),
 });
 /**
+ * A plugin: a group of skills that share a tag, or one untagged skill.
+ *
  * @category Agents
  */
 export type SkillPlugin = z.infer<typeof skillPluginSchema>;
@@ -40,6 +42,8 @@ export const skillDownloadSchema = z.looseObject({
   url: z.url(),
 });
 /**
+ * A temporary download link for the archive of a plugin or a skill.
+ *
  * @category Agents
  */
 export type SkillDownload = z.infer<typeof skillDownloadSchema>;
@@ -55,6 +59,8 @@ export const skillUploadResultSchema = z.looseObject({
   version_id: z.string().trim(),
 });
 /**
+ * The result of a skill upload, with the IDs of the page and the content version.
+ *
  * @category Agents
  */
 export type SkillUploadResult = z.infer<typeof skillUploadResultSchema>;

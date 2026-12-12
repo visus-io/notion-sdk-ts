@@ -66,6 +66,12 @@ export const LIMITS = {
   /** Maximum characters in a meeting-note `title`. */
   MEETING_NOTE_TITLE: 2_000,
 
+  /** Maximum size of a file in one request, in bytes (20 MiB). A larger file needs parts. */
+  FILE_UPLOAD_PART_BYTES: 20 * 1_024 * 1_024,
+
+  /** Maximum parts in a multi-part file upload. */
+  FILE_UPLOAD_PARTS: 10_000,
+
   /** Maximum size of an uploaded skill archive, in bytes (20 MiB). */
   SKILL_ARCHIVE_BYTES: 20 * 1_024 * 1_024,
 } as const;

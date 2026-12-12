@@ -2,17 +2,20 @@
 
 ## CSP Script Hashes
 
-`astro.config.mjs` hardcodes 5 script hashes in `security.csp.scriptDirective.hashes`.
-These hashes allow Starlight's `is:inline` scripts to run under the site's Content Security
-Policy. Astro's CSP feature cannot hash `is:inline` scripts automatically.
+`astro.config.mjs` sets script hashes in `security.csp.scriptDirective.hashes`. These hashes allow
+Starlight's `is:inline` scripts to run under the site's Content Security Policy. Astro cannot hash
+`is:inline` scripts.
 
-If `package.json` bumps the `@astrojs/starlight` version, recompute these hashes:
+The `cspCheck()` integration (`src/integrations/cspCheck.mjs`) reads each built page. It fails the
+build when the policy blocks an inline script or style. The error log shows each blocked hash.
 
-1. Run `bun run build` in this directory.
-2. Scan `dist/**/*.html` for inline `<script>` tags. Find each tag whose content hash is missing
-   from the `script-src` list of that page.
-3. Replace the `hashes` array in `astro.config.mjs` with the new set.
-4. Rebuild. Confirm that no page has a missing hash.
+If the check fails, for example after an `@astrojs/starlight` upgrade, recompute the hashes:
 
-A stale hash does not fail the build. It blocks the matching script at runtime with no error.
-This breaks search, the theme picker, and the saved state of the sidebar and table of contents.
+1. Set the `hashes` array in `astro.config.mjs` to `[]`. This removes the stale hashes.
+2. Run `bun run build` in this directory. The check logs each hash that the site needs.
+3. Make sure that each logged script comes from Starlight or from this site.
+4. Add the logged script hashes to the `hashes` array.
+5. Run `bun run build` again. Confirm that the check passes.
+
+Do not remove `build.inlineStylesheets: 'never'`. Astro does not hash all of the styles that it puts
+inline, so the policy blocks some of them.

@@ -153,16 +153,19 @@ before the response starts. `parseSseStream()` in `sse.ts` turns decoded text ch
 
 ## Size Limits (`src/validation.ts`)
 
-The `LIMITS` constant in `validation.ts` defines client-side size limits. The SDK enforces these
-limits before it sends a request. Limit categories:
+The `LIMITS` constant in `validation.ts` defines the Notion size limits. The SDK enforces these
+limits before it sends a request, except the payload limits. It exports the payload limits for
+reference only. Limit categories:
 
 - Rich text
 - URLs
 - Email and phone
 - Multi-select, relation, and people arrays
 - Comment attachments
-- Payload blocks and bytes
+- Payload blocks and bytes (not enforced)
 - Agent session messages, metadata, and query options
+- Meeting note titles
+- File upload parts
 - Skill archive bytes
 
 Read `validation.ts` for the exact values. Do not rely on this document for exact values.

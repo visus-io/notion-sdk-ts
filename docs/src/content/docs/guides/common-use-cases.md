@@ -513,30 +513,59 @@ await notion.pages.update(page.id, {
   icon: icon.fileUpload(iconUpload.id),
 });
 
-// Example 4: Multi-step upload with progress tracking
-const fileData = readFileSync('./large-file.zip');
+// Example 4: Send a file in separate steps
+const fileData = readFileSync('./archive.zip');
 
 const initUpload = await notion.fileUploads.initiate({
-  filename: 'large-file.zip',
+  filename: 'archive.zip',
   content_type: 'application/zip',
   content_length: fileData.byteLength,
 });
 
 console.log('Upload initiated:', initUpload.id);
 
-await notion.fileUploads.upload(initUpload.uploadUrl, fileData, 'application/zip');
-
-console.log('File uploaded, finalizing...');
-
-const completed = await notion.fileUploads.complete(initUpload.completeUrl);
-console.log('Upload status:', completed.status);
+// Only a pending upload has an upload URL
+if (initUpload.uploadUrl) {
+  await notion.fileUploads.upload(initUpload.uploadUrl, fileData, 'application/zip');
+}
 
 // Example 5: Check upload status
-const status = await notion.fileUploads.retrieve(completed.id);
+const status = await notion.fileUploads.retrieve(initUpload.id);
 if (status.isUploaded()) {
   console.log('File ready to use!');
 } else if (status.isFailed()) {
   console.error('Upload failed');
+}
+
+// Example 6: Upload a file larger than 20 MiB. `uploadFile()` sends it in parts.
+// Notion accepts a file of this size only in a paid workspace.
+const videoUpload = await notion.fileUploads.uploadFile(
+  'video.mp4',
+  readFileSync('./video.mp4'),
+  'video/mp4',
+);
+console.log('Video status:', videoUpload.status);
+
+// Example 7: Import a file from a public HTTPS URL. Notion imports it asynchronously.
+let imported = await notion.fileUploads.initiate({
+  mode: 'external_url',
+  filename: 'photo.png',
+  external_url: 'https://example.com/photo.png',
+});
+
+while (imported.isPending()) {
+  await new Promise((resolve) => setTimeout(resolve, 5_000));
+  imported = await notion.fileUploads.retrieve(imported.id);
+}
+
+if (imported.isFailed() && imported.fileImportResult?.type === 'error') {
+  console.error('Import failed:', imported.fileImportResult.error.message);
+}
+
+// Example 8: List the file uploads of this connection. The most recent is first.
+const uploads = await notion.fileUploads.list({ status: 'uploaded' });
+for (const upload of uploads.results) {
+  console.log(`${upload.filename}: ${upload.id}`);
 }
 ```
 
@@ -801,6 +830,10 @@ await notion.comments.create({
     { type: 'file_upload', file_upload_id: 'mockup-2-upload-id' },
   ],
 });
+
+// Example 8: Get one comment by ID
+const comment = await notion.comments.retrieve('comment-id');
+console.log(comment.getPlainText());
 ```
 
 ---
@@ -962,6 +995,7 @@ These examples show different strategies to handle paginated results.
 
 ```typescript
 import { Notion, paginate, paginateIterator, paginateWithMetadata } from '@visus-io/notion-sdk-ts';
+import type { Page } from '@visus-io/notion-sdk-ts';
 
 const notion = new Notion({ auth: process.env.NOTION_TOKEN });
 
@@ -987,8 +1021,8 @@ const { items, pageCount, totalCount } = await paginateWithMetadata((cursor) =>
 console.log(`Fetched ${totalCount} pages across ${pageCount} API calls`);
 
 // Pattern 4: Manual pagination with control
-let cursor: string | null = undefined;
-let allResults = [];
+let cursor: string | null | undefined;
+const allResults: Page[] = [];
 
 do {
   const response = await notion.dataSources.query('data-source-id', {

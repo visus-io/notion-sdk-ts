@@ -20,10 +20,14 @@ import { notionDateStringSchema, type OpenEnum, openEnumSchema } from './shared.
 export const NOTION_AI_AGENT_ID = 'notion_ai';
 
 /**
+ * Documented agent statuses. Notion can add new statuses.
+ *
  * @category Agents
  */
 export const AGENT_STATUSES = ['active', 'disabled', 'deleted'] as const;
 /**
+ * A documented agent status: one of {@link AGENT_STATUSES}.
+ *
  * @category Agents
  */
 export type AgentStatus = (typeof AGENT_STATUSES)[number];
@@ -51,6 +55,8 @@ export const AGENT_TYPES = [
   'external',
 ] as const;
 /**
+ * A documented agent type: one of {@link AGENT_TYPES}.
+ *
  * @category Agents
  */
 export type AgentType = (typeof AGENT_TYPES)[number];
@@ -88,6 +94,8 @@ export const agentModelSchema = z.union([
   }),
 ]);
 /**
+ * The model selection of an agent: `auto`, `pinned`, or a mode that Notion adds later.
+ *
  * @category Agents
  */
 export type AgentModelSelection = z.infer<typeof agentModelSchema>;
@@ -140,6 +148,8 @@ export const agentSchema = z.looseObject({
   is_favorited: z.boolean().nullish(),
 });
 /**
+ * An agent object, as Notion returns it.
+ *
  * @category Agents
  */
 export type NotionAgent = z.infer<typeof agentSchema>;
@@ -164,6 +174,8 @@ export const agentInsightsSchema = z.looseObject({
   runs_completed: z.number(),
 });
 /**
+ * The credit use and the completed runs of one agent in a time window.
+ *
  * @category Agents
  */
 export type AgentInsights = z.infer<typeof agentInsightsSchema>;
@@ -179,6 +191,8 @@ export const agentDeleteResultSchema = z.looseObject({
   deleted_at: notionDateStringSchema,
 });
 /**
+ * The result of a request to delete an agent.
+ *
  * @category Agents
  */
 export type AgentDeleteResult = z.infer<typeof agentDeleteResultSchema>;
@@ -195,6 +209,8 @@ export const agentCreditLimitResultSchema = z.looseObject({
   last_edited_time: notionDateStringSchema,
 });
 /**
+ * The result of a request to change the credit limit of an agent.
+ *
  * @category Agents
  */
 export type AgentCreditLimitResult = z.infer<typeof agentCreditLimitResultSchema>;
@@ -217,6 +233,8 @@ export const agentBatchResultSchema = z.looseObject({
   ),
 });
 /**
+ * The result of a succeeded agent batch task, with one entry for each operation.
+ *
  * @category Agents
  */
 export type AgentBatchResult = z.infer<typeof agentBatchResultSchema>;

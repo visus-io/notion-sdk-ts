@@ -66,23 +66,33 @@ const partialUserSchema = z.object({
 });
 
 /**
+ * A user object: a person, a bot, or a partial user.
+ *
  * @category Users
  */
 export const userSchema = z.union([personUserSchema, botUserSchema, partialUserSchema]);
 
 /**
+ * A user object: {@link PersonUser}, {@link BotUser}, or {@link PartialUser}.
+ *
  * @category Users
  */
 export type NotionUser = z.infer<typeof userSchema>;
 /**
+ * A user that is a person. `name` can be `null` or absent.
+ *
  * @category Users
  */
 export type PersonUser = z.infer<typeof personUserSchema>;
 /**
+ * A user that is a bot. `bot` holds its owner and its workspace.
+ *
  * @category Users
  */
 export type BotUser = z.infer<typeof botUserSchema>;
 /**
+ * A user with only an ID. Notion can send it in fields such as `created_by`.
+ *
  * @category Users
  */
 export type PartialUser = z.infer<typeof partialUserSchema>;
@@ -100,6 +110,8 @@ export const groupSchema = z.object({
 });
 
 /**
+ * A permission group. Notion can return it in a `people` property.
+ *
  * @category Users
  */
 export type NotionGroup = z.infer<typeof groupSchema>;
@@ -112,6 +124,8 @@ export type NotionGroup = z.infer<typeof groupSchema>;
 export const peopleEntrySchema = z.union([userSchema, groupSchema]);
 
 /**
+ * One entry of a `people` property: a user or a permission group.
+ *
  * @category Users
  */
 export type NotionPeopleEntry = z.infer<typeof peopleEntrySchema>;

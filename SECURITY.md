@@ -12,7 +12,7 @@ We actively support the latest version of `@visus-io/notion-sdk-ts`. Security up
 | 1.x.x   | :x:                | No longer supported (API v2022-06-28)    |
 | < 1.0   | :x:                | No longer supported                      |
 
-We maintain security support for the current major version and one previous major version. Users are encouraged to upgrade to 3.x.x for the latest features and security updates.
+We maintain security support for the current major version and one previous major version. Users are encouraged to upgrade to 4.x.x for the latest features and security updates.
 
 ## Reporting a Vulnerability
 
@@ -194,7 +194,7 @@ We actively monitor these dependencies for security vulnerabilities.
 
 ## Security Updates
 
-Security updates will be released as patch versions (e.g., 2.0.1 → 2.0.2 or 1.0.1 → 1.0.2) whenever possible to allow for easy adoption. Critical security fixes may be backported to the previous major version (1.x.x) during its support period.
+Security updates will be released as patch versions (e.g., 4.0.1 → 4.0.2 or 3.4.0 → 3.4.1) whenever possible to allow for easy adoption. Critical security fixes may be backported to the previous major version (3.x.x) during its support period.
 
 ### Version 4.0.0 Release Notes
 
@@ -229,8 +229,8 @@ Security advisories will be published via:
 
 This project uses the following security tools:
 
-- **npm audit** - Automated dependency vulnerability scanning (CI/CD)
-- **ESLint** - Static code analysis with security-focused rules
+- **SonarCloud** - Static code analysis in CI
+- **ESLint** - Static code analysis with type-checked rules
 - **TypeScript** - Strict type checking to prevent common vulnerability classes
 - **Zod** - Runtime validation to prevent injection and malformed data issues
 - **Prettier** - Consistent code formatting to prevent security-relevant typos
@@ -261,5 +261,5 @@ We appreciate the security research community's efforts in responsibly disclosin
 
 ---
 
-**Last Updated:** June 28, 2026  
+**Last Updated:** December 12, 2026  
 **Maintained by:** Visus Development Team

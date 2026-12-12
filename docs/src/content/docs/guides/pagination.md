@@ -221,8 +221,8 @@ The API signals the cap with a `request_status` field on the paginated response:
 
 ```typescript
 interface RequestStatus {
-  type: 'incomplete';
-  incomplete_reason: 'query_result_limit_reached';
+  type: 'complete' | 'incomplete';
+  incomplete_reason?: 'query_result_limit_reached'; // Only when `type` is 'incomplete'
 }
 ```
 
@@ -295,13 +295,26 @@ narrow the query, for example by date range.
 
 These endpoints support pagination:
 
-| Endpoint                 | Helper Usage                                                              |
-| ------------------------ | ------------------------------------------------------------------------- |
-| `blocks.children.list()` | `paginate((c) => notion.blocks.children.list('id', { start_cursor: c }))` |
-| `comments.list()`        | `paginate((c) => notion.comments.list('id', { start_cursor: c }))`        |
-| `dataSources.query()`    | `paginate((c) => notion.dataSources.query('id', { start_cursor: c }))`    |
-| `search.query()`         | `paginate((c) => notion.search.query({ start_cursor: c }))`               |
-| `users.list()`           | `paginate((c) => notion.users.list({ start_cursor: c }))`                 |
+| Endpoint                  | Helper Usage                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------- |
+| `blocks.children.list()`  | `paginate((c) => notion.blocks.children.list('id', { start_cursor: c }))`       |
+| `comments.list()`         | `paginate((c) => notion.comments.list('id', { start_cursor: c }))`              |
+| `dataSources.query()`     | `paginate((c) => notion.dataSources.query('id', { start_cursor: c }))`          |
+| `search.query()`          | `paginate((c) => notion.search.query({ start_cursor: c }))`                     |
+| `users.list()`            | `paginate((c) => notion.users.list({ start_cursor: c }))`                       |
+| `fileUploads.list()`      | `paginate((c) => notion.fileUploads.list({ start_cursor: c }))`                 |
+| `customEmojis.list()`     | `paginate((c) => notion.customEmojis.list({ start_cursor: c }))`                |
+| `views.list()`            | `paginate((c) => notion.views.list({ data_source_id: 'id', start_cursor: c }))` |
+| `agents.query()`          | `paginate((c) => notion.agents.query({ start_cursor: c }))`                     |
+| `sessions.query()`        | `paginate((c) => notion.sessions.query({ start_cursor: c }))`                   |
+| `sessions.events.query()` | `paginate((c) => notion.sessions.events.query('id', { start_cursor: c }))`      |
+| `skills.listPlugins()`    | `paginate((c) => notion.skills.listPlugins({ start_cursor: c }))`               |
+
+Two endpoints have pages of results but do not work with `paginate()`. Pass `next_cursor` yourself:
+
+- `dataSources.listTemplates()` returns its items in `templates`, not in `results`.
+- `pages.properties.retrieve()` can return one item instead of a list. See
+  [Reading Long Property Values](/guides/common-use-cases/#reading-long-property-values).
 
 > **Note:** `dataSources.query()`, `views.queries.create()`, and `blocks.meetingNotes.query()`
 > cap at 10,000 results. `paginate()` and `paginateIterator()` alone will silently truncate the

@@ -7,10 +7,13 @@ import { requestStatusSchema } from './pagination.schema';
  *
  * Notion API reference:
  * https://developers.notion.com/reference/query-meeting-notes
+ */
+
+/**
+ * The properties that a meeting-notes query accepts.
  *
  * @category Pages
  */
-
 export const MEETING_NOTES_QUERY_PROPERTIES = [
   'title',
   'attendees',
@@ -20,6 +23,8 @@ export const MEETING_NOTES_QUERY_PROPERTIES = [
   'last_edited_by',
 ] as const;
 /**
+ * A property in a meeting-notes query: one of {@link MEETING_NOTES_QUERY_PROPERTIES}.
+ *
  * @category Pages
  */
 export type MeetingNotesQueryProperty = (typeof MEETING_NOTES_QUERY_PROPERTIES)[number];
@@ -37,6 +42,8 @@ export const meetingNotesQueryResponseSchema = z.object({
   request_status: requestStatusSchema.optional(),
 });
 /**
+ * The response of a meeting-notes query. It has no `next_cursor` field.
+ *
  * @category Pages
  */
 export type MeetingNotesQueryResponse = z.infer<typeof meetingNotesQueryResponseSchema>;

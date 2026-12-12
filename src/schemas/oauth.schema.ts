@@ -46,6 +46,8 @@ export const oauthTokenSchema = z.looseObject({
   duplicated_template_id: z.uuid().nullish(),
 });
 /**
+ * The access token and the workspace data that `oauth.token()` returns.
+ *
  * @category OAuth
  */
 export type OAuthToken = z.infer<typeof oauthTokenSchema>;

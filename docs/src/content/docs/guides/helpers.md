@@ -100,11 +100,14 @@ richText.equation('\\sum_{i=1}^{n} i').build();
 
 ## Block Builder
 
-These factory functions cover 32 of Notion's 35 block types. Each function returns a plain
-object ready for `blocks.children.append()` or `pages.create()`. The block types
-`child_database`, `child_page`, and `unsupported` have no dedicated `block.*` factory. Create
-`child_database` and `child_page` blocks with the [Databases](/api/) or [Pages](/api/) APIs
-instead. The `unsupported` type is read-only.
+These factory functions cover 31 of Notion's 36 block types. Each function returns a plain
+object ready for `blocks.children.append()` or `pages.create()`. These block types have no
+`block.*` factory:
+
+- `child_database` and `child_page`: use `databases.create()` or `pages.create()` instead.
+- `meeting_notes`: use `blocks.meetingNotes.create()` instead.
+- `link_to_page`: pass the raw block object.
+- `unsupported`: this type is read-only.
 
 ### Text Blocks
 

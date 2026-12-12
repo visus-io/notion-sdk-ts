@@ -152,6 +152,8 @@ const equationRichTextSchema = z.object({
 });
 
 /**
+ * An array of rich text items. Each item is text, a mention, or an equation.
+ *
  * @category Rich Text
  */
 export const richTextSchema = z.array(
@@ -159,18 +161,26 @@ export const richTextSchema = z.array(
 );
 
 /**
+ * An array of rich text items. Use the `richText` helper to create one.
+ *
  * @category Rich Text
  */
 export type NotionRichText = z.infer<typeof richTextSchema>;
 /**
+ * A rich text item that holds text, with an optional link.
+ *
  * @category Rich Text
  */
 export type TextRichText = z.infer<typeof textRichTextSchema>;
 /**
+ * A rich text item that mentions an object, such as a user, a page, or a date.
+ *
  * @category Rich Text
  */
 export type MentionRichText = z.infer<typeof mentionRichTextSchema>;
 /**
+ * A rich text item that holds a LaTeX equation.
+ *
  * @category Rich Text
  */
 export type EquationRichText = z.infer<typeof equationRichTextSchema>;
