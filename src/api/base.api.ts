@@ -14,7 +14,7 @@ import type * as z from 'zod';
  */
 interface ResourceConfig<TResponse, TModel> {
   /** Zod schema to validate the API response */
-  schema: z.ZodSchema<TResponse>;
+  schema: z.ZodType<TResponse>;
 
   /** Model class constructor to wrap the validated response */
   ModelClass: new (data: TResponse, trusted?: typeof TRUSTED) => TModel;

@@ -98,7 +98,7 @@ describe('DataSource', () => {
     expect(dataSource.lastEditedTime).toEqual(new Date('2023-01-02T00:00:00.000Z'));
     expect(dataSource.inTrash).toBe(false);
     expect(dataSource.url).toBe('https://notion.so/datasource');
-    expect(dataSource.publicUrl).toBe(null);
+    expect(dataSource.publicUrl).toBeNull();
     expect(dataSource.isInline).toBe(false);
   });
 

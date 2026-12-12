@@ -17,9 +17,9 @@ import { userSchema } from './user.schema';
  * https://developers.notion.com/reference/block
  */
 
-let childrenSchema: z.ZodOptional<z.ZodArray<z.ZodTypeAny>> | undefined;
+let childrenSchema: z.ZodOptional<z.ZodArray<z.ZodType>> | undefined;
 
-const getChildrenSchema = (): z.ZodOptional<z.ZodArray<z.ZodTypeAny>> => {
+const getChildrenSchema = (): z.ZodOptional<z.ZodArray<z.ZodType>> => {
   childrenSchema ??= z.array(blockSchema).optional();
   return childrenSchema;
 };

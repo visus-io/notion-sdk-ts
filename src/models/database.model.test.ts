@@ -72,7 +72,7 @@ describe('Database', () => {
     expect(database.lastEditedTime).toEqual(new Date('2023-01-02T00:00:00.000Z'));
     expect(database.inTrash).toBe(false);
     expect(database.url).toBe('https://notion.so/database');
-    expect(database.publicUrl).toBe(null);
+    expect(database.publicUrl).toBeNull();
     expect(database.isInline).toBe(false);
     expect(database.isLocked).toBe(false);
   });
