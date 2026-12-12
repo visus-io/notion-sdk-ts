@@ -185,198 +185,58 @@ const uploadFailedDataSchema = z.looseObject({
   ]),
 });
 
+const pageEvent = { entity: pageEntitySchema, data: parentDataSchema };
+const databaseEvent = { entity: databaseEntitySchema, data: parentDataSchema };
+const commentEvent = { entity: commentEntitySchema, data: commentDataSchema };
+const viewEvent = { entity: viewEntitySchema, data: parentDataSchema };
+const fileUploadEvent = { entity: fileUploadEntitySchema };
+
+/** Build the schema of one event type from the shared envelope and its own fields. */
+function eventSchema<const T extends WebhookEventType, S extends z.ZodRawShape>(
+  type: T,
+  shape: S,
+): z.ZodObject<typeof envelopeShape & { type: z.ZodLiteral<T> } & S, z.core.$loose> {
+  return z.looseObject({ ...envelopeShape, type: z.literal(type), ...shape });
+}
+
 const knownWebhookEventSchema = z.discriminatedUnion('type', [
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('page.created'),
-    entity: pageEntitySchema,
-    data: parentDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('page.content_updated'),
-    entity: pageEntitySchema,
-    data: contentUpdatedDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('page.properties_updated'),
-    entity: pageEntitySchema,
-    data: propertiesUpdatedDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('page.moved'),
-    entity: pageEntitySchema,
-    data: parentDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('page.deleted'),
-    entity: pageEntitySchema,
-    data: parentDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('page.undeleted'),
-    entity: pageEntitySchema,
-    data: parentDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('page.locked'),
-    entity: pageEntitySchema,
-    data: parentDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('page.unlocked'),
-    entity: pageEntitySchema,
-    data: parentDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('page.permissions_updated'),
-    entity: pageEntitySchema,
-    data: parentDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('page.transcription_block.transcript_deleted'),
-    entity: pageEntitySchema,
+  eventSchema('page.created', pageEvent),
+  eventSchema('page.content_updated', { ...pageEvent, data: contentUpdatedDataSchema }),
+  eventSchema('page.properties_updated', { ...pageEvent, data: propertiesUpdatedDataSchema }),
+  eventSchema('page.moved', pageEvent),
+  eventSchema('page.deleted', pageEvent),
+  eventSchema('page.undeleted', pageEvent),
+  eventSchema('page.locked', pageEvent),
+  eventSchema('page.unlocked', pageEvent),
+  eventSchema('page.permissions_updated', pageEvent),
+  eventSchema('page.transcription_block.transcript_deleted', {
+    ...pageEvent,
     data: transcriptDeletedDataSchema,
   }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('database.created'),
-    entity: databaseEntitySchema,
-    data: parentDataSchema,
-  }),
+  eventSchema('database.created', databaseEvent),
   /** Notion deprecated this event in API version `2025-09-03`. Use `data_source.content_updated`. */
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('database.content_updated'),
-    entity: databaseEntitySchema,
-    data: contentUpdatedDataSchema,
-  }),
+  eventSchema('database.content_updated', { ...databaseEvent, data: contentUpdatedDataSchema }),
   /** Notion deprecated this event in API version `2025-09-03`. Use `data_source.schema_updated`. */
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('database.schema_updated'),
-    entity: databaseEntitySchema,
-    data: schemaUpdatedDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('database.moved'),
-    entity: databaseEntitySchema,
-    data: parentDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('database.deleted'),
-    entity: databaseEntitySchema,
-    data: parentDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('database.undeleted'),
-    entity: databaseEntitySchema,
-    data: parentDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('data_source.created'),
-    entity: databaseEntitySchema,
-    data: parentDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('data_source.content_updated'),
-    entity: databaseEntitySchema,
-    data: contentUpdatedDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('data_source.schema_updated'),
-    entity: databaseEntitySchema,
-    data: schemaUpdatedDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('data_source.moved'),
-    entity: databaseEntitySchema,
-    data: parentDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('data_source.deleted'),
-    entity: databaseEntitySchema,
-    data: parentDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('data_source.undeleted'),
-    entity: databaseEntitySchema,
-    data: parentDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('comment.created'),
-    entity: commentEntitySchema,
-    data: commentDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('comment.updated'),
-    entity: commentEntitySchema,
-    data: commentDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('comment.deleted'),
-    entity: commentEntitySchema,
-    data: commentDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('view.created'),
-    entity: viewEntitySchema,
-    data: viewCreatedDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('view.updated'),
-    entity: viewEntitySchema,
-    data: viewUpdatedDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('view.deleted'),
-    entity: viewEntitySchema,
-    data: parentDataSchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('file_upload.created'),
-    entity: fileUploadEntitySchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('file_upload.completed'),
-    entity: fileUploadEntitySchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('file_upload.expired'),
-    entity: fileUploadEntitySchema,
-  }),
-  z.looseObject({
-    ...envelopeShape,
-    type: z.literal('file_upload.upload_failed'),
-    entity: fileUploadEntitySchema,
-    data: uploadFailedDataSchema,
-  }),
+  eventSchema('database.schema_updated', { ...databaseEvent, data: schemaUpdatedDataSchema }),
+  eventSchema('database.moved', databaseEvent),
+  eventSchema('database.deleted', databaseEvent),
+  eventSchema('database.undeleted', databaseEvent),
+  eventSchema('data_source.created', databaseEvent),
+  eventSchema('data_source.content_updated', { ...databaseEvent, data: contentUpdatedDataSchema }),
+  eventSchema('data_source.schema_updated', { ...databaseEvent, data: schemaUpdatedDataSchema }),
+  eventSchema('data_source.moved', databaseEvent),
+  eventSchema('data_source.deleted', databaseEvent),
+  eventSchema('data_source.undeleted', databaseEvent),
+  eventSchema('comment.created', commentEvent),
+  eventSchema('comment.updated', commentEvent),
+  eventSchema('comment.deleted', commentEvent),
+  eventSchema('view.created', { ...viewEvent, data: viewCreatedDataSchema }),
+  eventSchema('view.updated', { ...viewEvent, data: viewUpdatedDataSchema }),
+  eventSchema('view.deleted', viewEvent),
+  eventSchema('file_upload.created', fileUploadEvent),
+  eventSchema('file_upload.completed', fileUploadEvent),
+  eventSchema('file_upload.expired', fileUploadEvent),
+  eventSchema('file_upload.upload_failed', { ...fileUploadEvent, data: uploadFailedDataSchema }),
 ]);
 
 const KNOWN_EVENT_TYPES: ReadonlySet<string> = new Set(WEBHOOK_EVENT_TYPES);
