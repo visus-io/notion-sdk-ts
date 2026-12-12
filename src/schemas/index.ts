@@ -30,3 +30,4 @@ export * from './skill.schema';
 export * from './syncMetadata.schema';
 export * from './user.schema';
 export * from './view.schema';
+export * from './webhookEvent.schema';

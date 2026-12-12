@@ -1,10 +1,13 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { ZodError } from 'zod';
 import { webhook } from './webhook.helpers';
+import { buildWebhookEvent } from '../testUtils/fixtures';
+import { NotionValidationError } from '../validation';
 
 describe('webhook helpers', () => {
   const verificationToken = 'test-verification-token';
-  const body = { event: 'page.updated', page_id: '123e4567-e89b-12d3-a456-426614174000' };
+  const body = buildWebhookEvent('page.created', { workspace_name: 'Café 日本' });
   const rawBody = JSON.stringify(body);
 
   describe('sign', () => {
@@ -25,6 +28,51 @@ describe('webhook helpers', () => {
     });
   });
 
+  // ---------------------------------------------------------------------------
+  // Byte bodies
+  // ---------------------------------------------------------------------------
+
+  describe('byte bodies', () => {
+    const bytes = new TextEncoder().encode(rawBody);
+
+    it('should sign a Buffer and a Uint8Array the same as the string', () => {
+      const expected = webhook.sign(rawBody, verificationToken);
+
+      expect(webhook.sign(Buffer.from(rawBody), verificationToken)).toBe(expected);
+      expect(webhook.sign(bytes, verificationToken)).toBe(expected);
+    });
+
+    it('should verify a Buffer and a Uint8Array', () => {
+      const signature = webhook.sign(rawBody, verificationToken);
+
+      expect(webhook.verifySignature(Buffer.from(rawBody), signature, verificationToken)).toBe(
+        true,
+      );
+      expect(webhook.verifySignature(bytes, signature, verificationToken)).toBe(true);
+    });
+  });
+
+  describe('parseEvent', () => {
+    it('should parse a string, a Buffer, and a Uint8Array', () => {
+      expect(webhook.parseEvent(rawBody)).toEqual(body);
+      expect(webhook.parseEvent(Buffer.from(rawBody))).toEqual(body);
+      expect(webhook.parseEvent(new TextEncoder().encode(rawBody))).toEqual(body);
+    });
+
+    it('should throw NotionValidationError for invalid JSON', () => {
+      expect(() => webhook.parseEvent('{"id":')).toThrow(NotionValidationError);
+      expect(() => webhook.parseEvent('')).toThrow(/not valid JSON/);
+    });
+
+    it('should throw ZodError for JSON that is not an event', () => {
+      expect(() => webhook.parseEvent('{}')).toThrow(ZodError);
+    });
+
+    it('should throw ZodError for the one-time verification request', () => {
+      expect(() => webhook.parseEvent('{"verification_token":"secret_test"}')).toThrow(ZodError);
+    });
+  });
+
   describe('verifySignature', () => {
     it('should return true for a signature produced by sign() with the same token/body', () => {
       const signature = webhook.sign(body, verificationToken);
@@ -40,9 +88,22 @@ describe('webhook helpers', () => {
 
     it('should return false when the body has been tampered with', () => {
       const signature = webhook.sign(body, verificationToken);
-      const tamperedBody = JSON.stringify({ ...body, page_id: 'tampered' });
+      const tamperedBody = JSON.stringify({ ...body, workspace_name: 'tampered' });
 
       expect(webhook.verifySignature(tamperedBody, signature, verificationToken)).toBe(false);
+    });
+
+    it('should return false for an empty token, even if the signature matches', () => {
+      const signature = `sha256=${createHmac('sha256', '').update(rawBody).digest('hex')}`;
+
+      expect(webhook.verifySignature(rawBody, signature, '')).toBe(false);
+    });
+
+    it('should return false (not throw) for a missing token', () => {
+      const signature = webhook.sign(body, verificationToken);
+      const missingToken = undefined as unknown as string;
+
+      expect(webhook.verifySignature(rawBody, signature, missingToken)).toBe(false);
     });
 
     it('should return false (not throw) for a null header', () => {

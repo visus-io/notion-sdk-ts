@@ -648,7 +648,11 @@ block.pdf(notionFile.upload('upload-id'));
 
 ## Webhooks
 
-Sign and verify Notion webhook payloads. Notion signs webhook requests with HMAC-SHA256. Notion
+Verify and parse Notion webhook payloads.
+
+### Verify a Signature
+
+Notion signs webhook requests with HMAC-SHA256. Notion
 keys the signature with the subscription's verification token. Notion signs the raw JSON request
 body and sends the signature in an `X-Notion-Signature: sha256=<hex digest>` header.
 
@@ -656,22 +660,19 @@ body and sends the signature in an `X-Notion-Signature: sha256=<hex digest>` hea
 import { webhook } from '@visus-io/notion-sdk-ts';
 
 // Verify an incoming webhook request
-const isValid = webhook.verifySignature(
-  rawBody,
-  req.headers['x-notion-signature'],
-  verificationToken,
-);
+const isValid = webhook.verifySignature(rawBody, req.get('X-Notion-Signature'), verificationToken);
 
 if (!isValid) {
   return res.status(401).send('Invalid signature');
 }
 
 // Sign a payload yourself, e.g. to generate test signatures
-const signature = webhook.sign({ event: 'page.updated' }, verificationToken);
+const signature = webhook.sign(testEvent, verificationToken);
 ```
 
-`verifySignature()` returns `false` for any mismatch or malformed input. It never throws an
-error. Internally, it uses a constant-time comparison.
+`verifySignature()` returns `false` for any mismatch or malformed input. It also returns `false`
+for an empty or missing verification token. It never throws an error. Internally, it uses a constant-time comparison. Both functions accept the body as a string
+or as bytes, such as a `Buffer`.
 
 > **`rawBody` must be the exact raw request body Notion sent.** Do not use
 > `JSON.stringify(parsedBody)`. Re-serializing a parsed object can produce a different byte
@@ -679,6 +680,80 @@ error. Internally, it uses a constant-time comparison.
 > breaks verification. Use your framework's raw-body access, for example Express's
 > `express.raw()` and `req.rawBody`. Do not use `req.body` after JSON middleware has already
 > parsed the request.
+
+### Parse an Event
+
+`webhook.parseEvent()` validates the raw body and returns a `NotionWebhookEvent`. Check
+`event.type` to narrow `event.entity` and `event.data`.
+
+`parseEvent()` does not verify the signature. Call `verifySignature()` first.
+
+```typescript
+import express from 'express';
+import { webhook, webhookVerificationSchema } from '@visus-io/notion-sdk-ts';
+
+const app = express();
+const verificationToken = process.env.NOTION_WEBHOOK_TOKEN;
+
+app.post('/notion', express.raw({ type: 'application/json' }), (req, res) => {
+  // First setup only: Notion sends the token one time, before you have it.
+  if (!verificationToken) {
+    const setup = webhookVerificationSchema.parse(JSON.parse(req.body.toString('utf8')));
+    console.log('Enter this token in the connection settings:', setup.verification_token);
+    return res.sendStatus(200);
+  }
+
+  if (!webhook.verifySignature(req.body, req.get('X-Notion-Signature'), verificationToken)) {
+    return res.sendStatus(401);
+  }
+
+  const event = webhook.parseEvent(req.body);
+
+  switch (event.type) {
+    case 'page.content_updated':
+      console.log(event.entity.id, event.data.updated_blocks);
+      break;
+    case 'comment.created':
+      console.log(event.data.page_id, event.data.discussion_id);
+      break;
+    case 'unknown':
+      console.log('New event type:', event.unknown_type);
+      break;
+  }
+
+  return res.sendStatus(200);
+});
+```
+
+`parseEvent()` throws these errors:
+
+- `NotionValidationError`: the body is not valid JSON.
+- `ZodError`: the JSON does not match the event schema. The one-time verification request also
+  causes this error, because it is not an event.
+
+Notion can add event types. A new type does not cause an error. The event has `type: 'unknown'`,
+and `unknown_type` holds the value from Notion.
+
+Use `WebhookEventOf` to type a function for one event:
+
+```typescript
+import type { WebhookEventOf } from '@visus-io/notion-sdk-ts';
+
+function onSchemaUpdated(event: WebhookEventOf<'data_source.schema_updated'>) {
+  for (const property of event.data.updated_properties ?? []) {
+    console.log(property.action, property.id, property.name);
+  }
+}
+```
+
+### Process Events Correctly
+
+- An event does not contain the new content. Call the API to get the current content.
+- Events can arrive in a different order than the changes. Use `timestamp` to put them in order.
+- Notion retries a delivery that fails. Store `event.id` to ignore an event that you already
+  processed. `attempt_number` shows the delivery attempt.
+- Notion deprecated `database.content_updated` and `database.schema_updated` in API version
+  `2025-09-03`. Use `data_source.content_updated` and `data_source.schema_updated`.
 
 ---
 
